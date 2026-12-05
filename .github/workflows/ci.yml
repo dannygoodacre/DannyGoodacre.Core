@@ -1,4 +1,4 @@
-name: Code Coverage Report
+name: CI
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  test-and-report:
+  build-and-test:
     runs-on: ubuntu-latest
 
     permissions:
@@ -38,6 +38,11 @@ jobs:
             --coverage \
             --coverage-output-format cobertura \
             --results-directory ./coverage_data
+
+      - name: Native AOT Smoke Test
+        run: |
+          dotnet publish tests/DannyGoodacre.Results.AotSmokeTest --configuration Release --output ./aot
+          ./aot/DannyGoodacre.Results.AotSmokeTest
 
       - name: Generate Report
         run: |
