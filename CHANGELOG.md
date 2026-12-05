@@ -2,6 +2,13 @@
 
 All packages are released together at the same version.
 
+## [1.0.0-alpha.4](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.3...v1.0.0-alpha.4) (2026-12-05)
+
+
+### Features
+
+* **results:** mark as Native AOT-compatible ([#78](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/78)) ([b8f3eef](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/b8f3eef0f14edaebf91962e2a2e2e55445ef7125))
+
 ## [1.0.0-alpha.3] - 2026-11-22
 
 ### Breaking
