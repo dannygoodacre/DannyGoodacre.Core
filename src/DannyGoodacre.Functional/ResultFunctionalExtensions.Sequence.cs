@@ -26,4 +26,25 @@ public static partial class ResultFunctionalExtensions
             return new Success<IReadOnlyList<T>>(values);
         }
     }
+
+    extension(IEnumerable<IResult> results)
+    {
+        /// <summary>
+        /// Combines the results into one successful result, or returns the first failure.
+        /// </summary>
+        /// <returns>A <see cref="Success"/> if every result is successful; otherwise, the first failure.</returns>
+        /// <remarks>Enumeration stops at the first failure.</remarks>
+        public IResult Sequence()
+        {
+            foreach (var result in results)
+            {
+                if (result is not ISuccessResult)
+                {
+                    return result;
+                }
+            }
+
+            return new Success();
+        }
+    }
 }

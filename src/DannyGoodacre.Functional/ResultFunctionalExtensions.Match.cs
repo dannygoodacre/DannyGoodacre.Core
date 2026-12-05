@@ -17,6 +17,23 @@ public static partial class ResultFunctionalExtensions
                 ISuccessResult => onSuccess(),
                 _ => onFailure(result),
             };
+
+        /// <summary>
+        /// Invokes <paramref name="onSuccess"/> or <paramref name="onFailure"/>, depending on whether the result is successful.
+        /// </summary>
+        /// <param name="onSuccess">The action to invoke if the result is successful.</param>
+        /// <param name="onFailure">The action to invoke with the failure if the result is a failure.</param>
+        public void Match(Action onSuccess, Action<IResult> onFailure)
+        {
+            if (result is ISuccessResult)
+            {
+                onSuccess();
+            }
+            else
+            {
+                onFailure(result);
+            }
+        }
     }
 
     extension<T>(IResult<T> result)
@@ -34,6 +51,23 @@ public static partial class ResultFunctionalExtensions
                 Success<T> success => onSuccess(success.Value),
                 _ => onFailure(result),
             };
+
+        /// <summary>
+        /// Invokes <paramref name="onSuccess"/> with the value or <paramref name="onFailure"/> with the failure, depending on whether the result is successful.
+        /// </summary>
+        /// <param name="onSuccess">The action to invoke with the value if the result is successful.</param>
+        /// <param name="onFailure">The action to invoke with the failure if the result is a failure.</param>
+        public void Match(Action<T> onSuccess, Action<IResult> onFailure)
+        {
+            if (result is Success<T> success)
+            {
+                onSuccess(success.Value);
+            }
+            else
+            {
+                onFailure(result);
+            }
+        }
 
         /// <summary>
         /// Gets the value of a successful result, or the default value of <typeparamref name="T"/> if the result is a failure.

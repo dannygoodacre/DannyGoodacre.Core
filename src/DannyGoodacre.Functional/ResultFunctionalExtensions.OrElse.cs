@@ -48,7 +48,7 @@ public static partial class ResultFunctionalExtensions
         /// </summary>
         /// <param name="function">The fallback operation to run with the failure.</param>
         /// <returns>The original result if it is successful; otherwise, the result of <paramref name="function"/>.</returns>
-        public IResult<T> OrElse(Func<IResult, IResult<T>> function)
+        public IResult<T> OrElse(Func<IResult<T>, IResult<T>> function)
             => result switch
             {
                 Success<T> => result,
