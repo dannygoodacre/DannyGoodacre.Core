@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices.Marshalling;
+
 namespace DannyGoodacre.Results;
 
 /// <summary>
@@ -59,5 +61,40 @@ public static partial class ResultFunctionalExtensions
                 Success<T> success => function(success.Value),
                 _ => result.MapFailure<TOut>(),
             };
+
+        public Task<IResult<TOut>> BindAsync<TOut>(
+            Func<T, CancellationToken, Task<IResult<TOut>>> function,
+            CancellationToken cancellationToken)
+            => Task.FromResult(result).BindAsync(function, cancellationToken);
+    }
+
+    extension(Task<IResult> result)
+    {
+        public async Task<IResult> BindAsync(Func<CancellationToken, Task<IResult>> function, CancellationToken cancellationToken)
+        {
+            var res = await result.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return res is Success
+                ? await function(cancellationToken).ConfigureAwait(false)
+                : res;
+        }
+    }
+
+    extension<T>(Task<IResult<T>> result)
+    {
+        public async Task<IResult<TOut>> BindAsync<TOut>(
+            Func<T, CancellationToken, Task<IResult<TOut>>> function,
+            CancellationToken ct)
+        {
+            var res = await result.WaitAsync(ct).ConfigureAwait(false);
+
+            ct.ThrowIfCancellationRequested();
+
+            return res is Success<T>(var value)
+                ? await function(value, ct).ConfigureAwait(false)
+                : res.MapFailure<TOut>();
+        }
     }
 }
