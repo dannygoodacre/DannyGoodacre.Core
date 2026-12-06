@@ -10,8 +10,6 @@
 
 | Constructor | `Message` | `Code` | `Exception` |
 | --- | --- | --- | --- |
-| `Error(string message)` | `message` | `"General"` | `null` |
-| `Error(string message, string code)` | `message` | `code` | `null` |
 | `Error(Exception exception)` | `exception.Message` | The exception type name, for example `"TimeoutException"` | `exception` |
 | `Error(Exception exception, string code)` | `exception.Message` | `code` | `exception` |
 | `Error(string message, string code = "General", Exception? exception = null)` | `message` | `code` | `exception` |

@@ -30,21 +30,6 @@ public readonly record struct Error
     public Exception? Exception { get; }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Error"/> struct with a message and default error code.
-    /// </summary>
-    /// <param name="message">The human-readable description of the error.</param>
-    public Error(string message)
-        : this(message, code: DefaultCode, exception: null) { }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Error"/> struct with a message and specific error code.
-    /// </summary>
-    /// <param name="message">The human-readable description of the error.</param>
-    /// <param name="code">The machine-readable category or error code.</param>
-    public Error(string message, string code)
-        : this(message, code, exception: null) { }
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="Error"/> struct from an exception,
     /// using the exception type name as the error code.
     /// </summary>
