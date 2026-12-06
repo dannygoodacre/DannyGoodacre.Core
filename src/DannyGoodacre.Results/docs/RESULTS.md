@@ -12,6 +12,8 @@ Reference for creating and reading results and converting failures. The [README]
 
 All outcome types are records. Each generic failure type derives from its non-generic type, so `NotFound<T>` is also a `NotFound`. `Success<T>` does not derive from `Success`; both implement `ISuccessResult`.
 
+The outcome types are a closed set. Do not implement `IResult`, `IResult<T>`, or `ISuccessResult` on your own types: `MapFailure` throws `ArgumentOutOfRangeException` for a type it does not know, and `IsSuccess` treats any type that does not implement `ISuccessResult` as a failure.
+
 ### IsSuccess and IsFailure
 
 `IsSuccess` is `true` when the result implements `ISuccessResult`; `IsFailure` is its opposite.

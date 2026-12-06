@@ -3,6 +3,10 @@ namespace DannyGoodacre.Results;
 /// <summary>
 /// Defines the contract for an operation result without throwing exceptions.
 /// </summary>
+/// <remarks>
+/// Implemented only by the outcome types in this library. Code that switches over results, such as
+/// <c>MapFailure</c>, does not handle other implementations.
+/// </remarks>
 public interface IResult
 {
     /// <summary>
