@@ -34,7 +34,7 @@ public readonly record struct Error
     /// </summary>
     /// <param name="message">The human-readable description of the error.</param>
     public Error(string message)
-        : this(message, code: "General", exception: null) { }
+        : this(message, code: DefaultCode, exception: null) { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Error"/> struct with a message and specific error code.
@@ -69,7 +69,7 @@ public readonly record struct Error
     /// <param name="code">The machine-readable category or error code.</param>
     /// <param name="exception">The optional underlying exception.</param>
     [JsonConstructor]
-    public Error(string message, string code = "General", Exception? exception = null)
+    public Error(string message, string code = DefaultCode, Exception? exception = null)
     {
         Message = string.IsNullOrWhiteSpace(message)
             ? DefaultMessage
@@ -107,7 +107,7 @@ public readonly record struct Error
 
     /// <inheritdoc/>
     public override string ToString()
-        => Code is "General"
+        => Code is DefaultCode
             ? Message
             : $"[{Code}] {Message}";
 
