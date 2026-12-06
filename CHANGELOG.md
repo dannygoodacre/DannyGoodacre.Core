@@ -2,6 +2,27 @@
 
 All packages are released together at the same version.
 
+## [1.0.0-alpha.4](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.3...v1.0.0-alpha.4) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **results:** `Error(string)` and `Error(string, string)` are removed. Source that calls them still compiles against `Error(string, string, Exception?)`, but assemblies compiled against an earlier version must be rebuilt.
+
+### Features
+
+* **results:** mark as Native AOT-compatible ([#78](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/78)) ([b8f3eef](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/b8f3eef0f14edaebf91962e2a2e2e55445ef7125))
+
+
+### Bug Fixes
+
+* **results:** compare ValidationState by content ([#80](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/80)) ([48a437d](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/48a437d4bdc4f8f2b99ea7128c194e667d4a7bea))
+
+
+### Code Refactoring
+
+* **results:** remove redundant Error constructors ([#83](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/83)) ([725ed62](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/725ed6250d54f35fdd7f5fe28fbd9c54765840b3))
+
 ## [1.0.0-alpha.3](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.2...v1.0.0-alpha.3) (2026-11-22)
 
 
