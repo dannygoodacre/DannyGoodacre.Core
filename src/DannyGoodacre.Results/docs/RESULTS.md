@@ -110,5 +110,6 @@ Call `MapFailure` only after you confirm that the result is a failure; it throws
 Results use record value equality.
 
 - `new Success<int>(5)` equals `new Success<int>(5)`.
+- `Success<T>` compares `Value` with `T`'s own equality, so a `T` without value equality, such as `List<int>`, compares by reference.
 - `new NotFound()` does not equal `new NotFound<int>()`, because the types differ.
 - `Invalid` compares its `ValidationState` by content, so two `Invalid` results with the same errors are equal.
