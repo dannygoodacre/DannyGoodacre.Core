@@ -15,6 +15,7 @@
 - Property names are case-insensitive: `AddError("email", error)` adds to the same list as `AddError("Email", error)`, and keys keep the casing of the first call. Use `nameof` so names stay correct after a rename.
 - `Errors` is read-only, so a caller cannot change the state through it.
 - `ValidationState` is mutable and not thread-safe. Use one instance per validation operation.
+- Two states are equal when they have the same property names, ignoring case, and each property has equal errors in the same order. The hash code changes when an error is added, so do not change a state while it is a dictionary key or in a set.
 
 Codes are the stable contract: a caller compares `Code` (and reads `Arguments`), while `Message` is formatted English for people and may change. The application owns its codes and wording; the library has no catalogue and does no message templating. Use PascalCase codes, such as `Required` and `InvalidFormat`. Messages are meant to be shown to users, for example in a toast, so keep internal detail, identifiers, and other users' data out of them; never interpolate raw input into one. `ValidationError` has no attempted value, because that can echo sensitive input. `Arguments` is a dictionary of strings, so the caller converts values itself; format numbers and dates with the invariant culture. It compares by content, so two errors with the same code, message, and arguments are equal.
 

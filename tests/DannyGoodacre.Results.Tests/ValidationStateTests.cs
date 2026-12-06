@@ -257,4 +257,63 @@ public sealed class ValidationStateTests
 
         Assert.Equal("Name:" + Environment.NewLine + "  - Too short.", state.ToString());
     }
+
+    [Fact]
+    public void Equals_WhenErrorsMatch_IsTrueAndHashCodesMatch()
+    {
+        var state = new ValidationState();
+        state.AddError("Name", new ValidationError("Required.", "Required"));
+        state.AddError("Age", new ValidationError("Too low.", "Min", new Dictionary<string, string> { ["Min"] = "18" }));
+
+        var other = new ValidationState();
+        other.AddError("age", new ValidationError("Too low.", "Min", new Dictionary<string, string> { ["Min"] = "18" }));
+        other.AddError("NAME", new ValidationError("Required.", "Required"));
+
+        Assert.Equal(state, other);
+        Assert.Equal(state.GetHashCode(), other.GetHashCode());
+    }
+
+    [Fact]
+    public void Equals_WhenEmpty_IsTrue()
+    {
+        Assert.Equal(new ValidationState(), new ValidationState());
+    }
+
+    [Fact]
+    public void Equals_WhenErrorsDiffer_IsFalse()
+    {
+        var state = new ValidationState();
+        state.AddError("Name", new ValidationError("Required.", "Required"));
+        state.AddError("Name", new ValidationError("Too short.", "TooShort"));
+
+        var reordered = new ValidationState();
+        reordered.AddError("Name", new ValidationError("Too short.", "TooShort"));
+        reordered.AddError("Name", new ValidationError("Required.", "Required"));
+
+        var otherProperty = new ValidationState();
+        otherProperty.AddError("Email", new ValidationError("Required.", "Required"));
+        otherProperty.AddError("Email", new ValidationError("Too short.", "TooShort"));
+
+        var fewer = new ValidationState();
+        fewer.AddError("Name", new ValidationError("Required.", "Required"));
+
+        Assert.NotEqual(state, reordered);
+        Assert.NotEqual(state, otherProperty);
+        Assert.NotEqual(state, fewer);
+        Assert.NotEqual(state, new ValidationState());
+        Assert.False(state.Equals(null));
+    }
+
+    [Fact]
+    public void Invalid_WithEqualStates_AreEqual()
+    {
+        var state = new ValidationState();
+        state.AddError("Name", new ValidationError("Required.", "Required"));
+
+        var other = new ValidationState();
+        other.AddError("Name", new ValidationError("Required.", "Required"));
+
+        Assert.Equal(new Invalid(state), new Invalid(other));
+        Assert.Equal(new Invalid<int>(state), new Invalid<int>(other));
+    }
 }

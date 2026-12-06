@@ -111,4 +111,4 @@ Results use record value equality.
 
 - `new Success<int>(5)` equals `new Success<int>(5)`.
 - `new NotFound()` does not equal `new NotFound<int>()`, because the types differ.
-- `Invalid` compares its `ValidationState` by reference, because `ValidationState` is a class without value equality.
+- `Invalid` compares its `ValidationState` by content, so two `Invalid` results with the same errors are equal.

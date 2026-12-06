@@ -6,7 +6,11 @@ namespace DannyGoodacre.Results;
 /// <summary>
 /// A mutable collection of validation errors grouped by property name.
 /// </summary>
-public sealed class ValidationState
+/// <remarks>
+/// Compares by content, so the hash code changes when an error is added. Do not change an instance while it is
+/// a key in a dictionary or an item in a set.
+/// </remarks>
+public sealed class ValidationState : IEquatable<ValidationState>
 {
     private Dictionary<string, List<ValidationError>>? _errors;
 
@@ -83,6 +87,66 @@ public sealed class ValidationState
                 AddError(property, error);
             }
         }
+    }
+
+    /// <summary>
+    /// Compares the errors by content.
+    /// </summary>
+    /// <param name="other">The state to compare with.</param>
+    /// <returns>
+    /// <see langword="true"/> if both have the same property names (not case-sensitive) and each property has
+    /// equal errors in the same order; otherwise, <see langword="false"/>.
+    /// </returns>
+    public bool Equals(ValidationState? other)
+    {
+        if (other is null)
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+
+        if ((_errors?.Count ?? 0) != (other._errors?.Count ?? 0))
+        {
+            return false;
+        }
+
+        foreach (var (property, errors) in _errors ?? [])
+        {
+            if (!other._errors!.TryGetValue(property, out var otherErrors) || !errors.SequenceEqual(otherErrors))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as ValidationState);
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        // Summed, so the hash does not depend on the order of the properties.
+        var hash = 0;
+
+        foreach (var (property, errors) in _errors ?? [])
+        {
+            var errorsHash = new HashCode();
+
+            foreach (var error in errors)
+            {
+                errorsHash.Add(error);
+            }
+
+            hash += HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(property), errorsHash.ToHashCode());
+        }
+
+        return hash;
     }
 
     /// <summary>
