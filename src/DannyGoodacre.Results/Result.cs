@@ -63,6 +63,10 @@ public record InternalError(Error Error) : IResult
 /// Represents an operation whose input is not valid.
 /// </summary>
 /// <param name="ValidationState">The validation errors, grouped by property name.</param>
+/// <remarks>
+/// The result holds <paramref name="ValidationState"/> itself, not a copy. Do not change the state after creating
+/// the result.
+/// </remarks>
 public record Invalid(ValidationState ValidationState) : IResult;
 
 /// <summary>

@@ -14,6 +14,7 @@
 
 - Property names are case-insensitive: `AddError("email", error)` adds to the same list as `AddError("Email", error)`, and keys keep the casing of the first call. Use `nameof` so names stay correct after a rename.
 - `Errors` is read-only, so a caller cannot change the state through it.
+- Do not change a `ValidationState` after you create an `Invalid` or `Invalid<T>` from it, because the result holds the same instance. To add errors to a failure you received, create a new state, `Merge` the failure's state into it, add the errors, and return a new `Invalid`.
 - `ValidationState` is mutable and not thread-safe. Use one instance per validation operation.
 - Two states are equal when they have the same property names, ignoring case, and each property has equal errors in the same order. The hash code changes when an error is added, so do not change a state while it is a dictionary key or in a set.
 
