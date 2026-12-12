@@ -56,6 +56,9 @@ public static class Program
         Check(tapped == 2 && ensured is DomainError<int>, "Tap runs and Ensure fails on success");
         Check(await Task.FromResult<IResult<int>>(new NotFound<int>()).EnsureAsync(async v => { await Task.Yield(); return false; }, v => new DomainError<int>("x")) is NotFound<int>, "EnsureAsync keeps a failure");
 
+        Check(new Success<int>(2).Then(_ => new Conflict("stale")) is Conflict { Message: "stale" }, "Then returns the step result");
+        Check(await Task.FromResult<IResult<int>>(new NotFound<int>()).ThenAsync(async _ => { await Task.Yield(); return new Success(); }) is NotFound<int>, "ThenAsync keeps a failure");
+
         foreach (string failure in Failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
