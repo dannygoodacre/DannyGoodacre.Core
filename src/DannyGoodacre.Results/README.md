@@ -10,7 +10,7 @@ The package has three parts:
 
 `DannyGoodacre.Cqrs` uses these types for all handler return values.
 
-The reference docs are [RESULTS.md](docs/RESULTS.md) (creating and reading results, `MapFailure`, and equality), [ERRORS.md](docs/ERRORS.md) (`Error`), and [VALIDATION.md](docs/VALIDATION.md) (`ValidationState` and `ValidationError`).
+The reference docs are [RESULTS.md](docs/RESULTS.md) (creating and reading results, `MapFailure`, `Map`, `Bind`, their async forms, and equality), [ERRORS.md](docs/ERRORS.md) (`Error`), and [VALIDATION.md](docs/VALIDATION.md) (`ValidationState` and `ValidationError`).
 
 ## Installation
 
