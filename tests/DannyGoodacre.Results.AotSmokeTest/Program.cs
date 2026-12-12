@@ -50,6 +50,11 @@ public static class Program
         Check(chained is Success<string>("#2!"), "BindAsync and MapAsync chain on success");
         Check(await Task.FromResult<IResult<int>>(new NotFound<int>()).MapAsync(async v => { await Task.Yield(); return v; }) is NotFound<int>, "MapAsync keeps a failure");
 
+        var tapped = 0;
+        IResult<int> ensured = new Success<int>(2).Tap(v => tapped = v).Ensure(v => v > 5, v => new DomainError<int>("small"));
+        Check(tapped == 2 && ensured is DomainError<int>, "Tap runs and Ensure fails on success");
+        Check(await Task.FromResult<IResult<int>>(new NotFound<int>()).EnsureAsync(async v => { await Task.Yield(); return false; }, v => new DomainError<int>("x")) is NotFound<int>, "EnsureAsync keeps a failure");
+
         foreach (string failure in Failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");

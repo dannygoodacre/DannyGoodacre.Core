@@ -149,6 +149,21 @@ public async Task<IResult<Guid>> PayAsync(Guid orderId, CancellationToken cancel
 
 A failed step skips the rest of the chain. The step lambdas capture the `CancellationToken`, so the methods take none. As with `Map` and `Bind`, an exception thrown by a step or by the awaited task is not caught.
 
+### Side effects and rules
+
+`Tap` runs a side effect on the value of a successful result and returns the same result, so the chain continues.
+
+`Ensure` checks a rule on the value of a successful result. If the rule is not satisfied, it returns the failure that `onFailure` creates; otherwise it returns the same result. A failure passes through both unchanged and skips the step.
+
+```csharp
+public IResult<Seat> TakeSeat(Guid seatId)
+    => FindSeat(seatId)
+        .Ensure(seat => !seat.IsTaken, seat => new DomainError<Seat>($"Seat {seat.Number} is taken"))
+        .Tap(seat => seat.Take());
+```
+
+Both have the same async forms as `Map` and `Bind`: `TapAsync` takes a step that returns a `Task`, and `EnsureAsync` takes a rule that returns a `Task<bool>`, in the same combinations of source and step. A step that returns a `Task`, including an `async` lambda, is awaited.
+
 ## Equality
 
 Results use record value equality.
