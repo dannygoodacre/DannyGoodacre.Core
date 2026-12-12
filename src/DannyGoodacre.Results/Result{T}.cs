@@ -11,7 +11,16 @@ public interface IResult<out T> : IResult;
 /// </summary>
 /// <typeparam name="T">The type of the value.</typeparam>
 /// <param name="Value">The value of the successful operation.</param>
-public sealed record Success<T>(T Value) : ISuccessResult, IResult<T>;
+public sealed record Success<T>(T Value) : ISuccessResult, IResult<T>, ISuccessValue<T>;
+
+/// <summary>
+/// Matches a success whose value type is derived from <typeparamref name="T"/>, which <see cref="Success{T}"/> cannot
+/// because records are not covariant.
+/// </summary>
+internal interface ISuccessValue<out T>
+{
+    T Value { get; }
+}
 
 /// <summary>
 /// A <see cref="Canceled"/> result for a method that returns <see cref="IResult{T}"/>.

@@ -71,6 +71,8 @@ if (result is Success<Customer>(var customer))
 }
 ```
 
+`Success<T>` matches only the exact value type. An `IResult<Dog>` can be assigned to an `IResult<Animal>`, but its success is still a `Success<Dog>`, so `is Success<Animal>` is false. Use `Map` or `Bind` to read the value of such a result; both run on it.
+
 Use a `switch` expression to handle every outcome. Non-generic patterns such as `NotFound` also match the generic types, so one pattern works for every `T`:
 
 ```csharp
@@ -106,6 +108,73 @@ public IResult<Order> Create(string customerEmail, decimal total)
 ```
 
 Call `MapFailure` only after you confirm that the result is a failure; it throws for a success. A method that returns non-generic `IResult` does not need it, because `IResult<T>` is also an `IResult`.
+
+## Chain steps
+
+`Map` and `Bind` run a step on the value of a successful result. A failure skips the step and comes back as the same failure for the new value type, using `MapFailure`.
+
+- `Map` takes a step that returns a plain value and wraps it in a `Success`.
+- `Bind` takes a step that returns an `IResult<TOut>`, so the step can fail.
+
+```csharp
+public IResult<PlayerJoined> Join(string name)
+    => PlayerName.Create(name)
+        .Bind(playerName => FindSeat(playerName))
+        .Map(seat => new PlayerJoined(seat));
+```
+
+Use `Bind` when the step returns a result. A step that returns a result passed to `Map` gives an `IResult<IResult<TOut>>`. An exception thrown by a step is not caught.
+
+### Async steps
+
+`MapAsync` and `BindAsync` do the same when a `Task` is involved. They return a `Task<IResult<TOut>>`, so one `await` at the start covers the whole chain. If the chain has a `Task` anywhere, use the `Async` pair; the compiler picks the overload from the source and the lambda.
+
+| Source | Step | Methods |
+| --- | --- | --- |
+| `IResult<T>` | synchronous | `Map`, `Bind` |
+| `IResult<T>` | returns a `Task` | `MapAsync`, `BindAsync` |
+| `Task<IResult<T>>` | synchronous | `MapAsync`, `BindAsync` |
+| `Task<IResult<T>>` | returns a `Task` | `MapAsync`, `BindAsync` |
+
+Only `Task` is supported, not `ValueTask`. A step can be an `async` lambda, a lambda that returns a `Task`, or a method group.
+
+```csharp
+public async Task<IResult<Guid>> PayAsync(Guid orderId, CancellationToken cancellationToken)
+    => await orders.GetAsync(orderId, cancellationToken)
+        .BindAsync(order => payments.ChargeAsync(order.Total, cancellationToken))
+        .MapAsync(async receipt =>
+        {
+            await emails.SendReceiptAsync(receipt, cancellationToken);
+            return receipt.Id;
+        });
+```
+
+A failed step skips the rest of the chain. The step lambdas capture the `CancellationToken`, so the methods take none. As with `Map` and `Bind`, an exception thrown by a step or by the awaited task is not caught.
+
+### Lambdas that need a return type
+
+The compiler cannot always infer `TOut` from the records a `Bind` or `BindAsync` lambda returns, and reports `CS0411`. Give the lambda an explicit return type when it:
+
+- is `async` and returns a constructed record, such as `new Success<string>("x")`
+- returns more than one type of record, such as a `NotFound<string>` or a `Success<string>`
+
+```csharp
+IResult<string> bound = result.Bind(IResult<string> (v) => v > 1
+    ? new NotFound<string>()
+    : new Success<string>("x"));
+
+IResult<string> boundAsync = await result.BindAsync(async Task<IResult<string>> (v) =>
+{
+    await Task.Yield();
+
+    if (v > 1)
+    {
+        return new NotFound<string>();
+    }
+
+    return new Success<string>("x");
+});
+```
 
 ## Equality
 
