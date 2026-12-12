@@ -176,6 +176,30 @@ IResult<string> boundAsync = await result.BindAsync(async Task<IResult<string>> 
 });
 ```
 
+### Side effects and rules
+
+`Tap` runs a side effect on the value of a successful result and returns the same result, so the chain continues.
+
+`Ensure` checks a rule on the value of a successful result. If the rule is not satisfied, it returns the failure that `onFailure` creates; otherwise it returns the same result. `onFailure` must return a failure, because `Ensure` returns its result without checking it. A failure passes through both unchanged and skips the step.
+
+```csharp
+public IResult<Seat> TakeSeat(Guid seatId)
+    => FindSeat(seatId)
+        .Ensure(seat => !seat.IsTaken, seat => new DomainError<Seat>($"Seat {seat.Number} is taken"))
+        .Tap(seat => seat.Take());
+```
+
+Both have the same async forms as `Map` and `Bind`: `TapAsync` takes a step that returns a `Task`, and `EnsureAsync` takes a rule that returns a `Task<bool>`, in the same combinations of source and step.
+
+`TapAsync` and `EnsureAsync` await a step that returns a `Task`, including an `async` lambda. Two similar calls compile but do not await the step, so the chain continues before it finishes and you cannot catch its exceptions:
+
+- **An `async` lambda passed to `Tap`.** The compiler gives no warning. Always use `TapAsync` for an async side effect.
+- **A `ValueTask` step passed to `TapAsync` on a `Task<IResult<T>>`.** Await it inside an `async` lambda:
+
+```csharp
+await source.TapAsync(async value => await SaveValueTaskAsync(value));
+```
+
 ## Equality
 
 Results use record value equality.
