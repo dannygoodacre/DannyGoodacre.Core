@@ -87,6 +87,64 @@ public static class ResultExtensions
             => result is Success<T>(var value)
                 ? await bind(value)
                 : result.MapFailure<TOut>();
+
+        /// <summary>
+        /// Runs <paramref name="action"/> on the value of a successful result and returns the same result.
+        /// A failure is returned unchanged and <paramref name="action"/> does not run.
+        /// </summary>
+        /// <param name="action">A side effect that uses the value.</param>
+        /// <remarks>An exception thrown by <paramref name="action"/> is not caught.</remarks>
+        public IResult<T> Tap(Action<T> action)
+        {
+            if (result is Success<T>(var value))
+            {
+                action(value);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Returns the result of <paramref name="onFailure"/> when the value of a successful result does not satisfy
+        /// <paramref name="predicate"/>; otherwise returns the same result. A failure is returned unchanged and
+        /// <paramref name="predicate"/> does not run.
+        /// </summary>
+        /// <param name="predicate">The rule the value must satisfy.</param>
+        /// <param name="onFailure">Creates the failure to return when the rule is not satisfied.</param>
+        /// <remarks>An exception thrown by <paramref name="predicate"/> or <paramref name="onFailure"/> is not caught.</remarks>
+        public IResult<T> Ensure(Func<T, bool> predicate, Func<T, IResult<T>> onFailure)
+            => result is Success<T>(var value) && !predicate(value)
+                ? onFailure(value)
+                : result;
+
+        /// <summary>
+        /// Runs the asynchronous <paramref name="action"/> on the value of a successful result and returns the same result.
+        /// A failure is returned unchanged and <paramref name="action"/> does not run.
+        /// </summary>
+        /// <param name="action">An asynchronous side effect that uses the value.</param>
+        /// <remarks>An exception thrown by <paramref name="action"/> is not caught.</remarks>
+        public async Task<IResult<T>> TapAsync(Func<T, Task> action)
+        {
+            if (result is Success<T>(var value))
+            {
+                await action(value);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Returns the result of <paramref name="onFailure"/> when the value of a successful result does not satisfy
+        /// the asynchronous <paramref name="predicate"/>; otherwise returns the same result. A failure is returned
+        /// unchanged and <paramref name="predicate"/> does not run.
+        /// </summary>
+        /// <param name="predicate">The asynchronous rule the value must satisfy.</param>
+        /// <param name="onFailure">Creates the failure to return when the rule is not satisfied.</param>
+        /// <remarks>An exception thrown by <paramref name="predicate"/> or <paramref name="onFailure"/> is not caught.</remarks>
+        public async Task<IResult<T>> EnsureAsync(Func<T, Task<bool>> predicate, Func<T, IResult<T>> onFailure)
+            => result is Success<T>(var value) && !await predicate(value)
+                ? onFailure(value)
+                : result;
     }
 
     extension<T>(Task<IResult<T>> resultTask)
@@ -131,5 +189,43 @@ public static class ResultExtensions
         /// <remarks>An exception thrown by <paramref name="bind"/> or by the awaited task is not caught.</remarks>
         public async Task<IResult<TOut>> BindAsync<TOut>(Func<T, Task<IResult<TOut>>> bind)
             => await (await resultTask).BindAsync(bind);
+
+        /// <summary>
+        /// Awaits the result, then behaves like <c>Tap</c>: runs <paramref name="action"/> on the value of a
+        /// successful result and returns the same result.
+        /// </summary>
+        /// <param name="action">A side effect that uses the value.</param>
+        /// <remarks>An exception thrown by <paramref name="action"/> or by the awaited task is not caught.</remarks>
+        public async Task<IResult<T>> TapAsync(Action<T> action)
+            => (await resultTask).Tap(action);
+
+        /// <summary>
+        /// Awaits the result, then runs the asynchronous <paramref name="action"/> on the value of a successful
+        /// result and returns the same result.
+        /// </summary>
+        /// <param name="action">An asynchronous side effect that uses the value.</param>
+        /// <remarks>An exception thrown by <paramref name="action"/> or by the awaited task is not caught.</remarks>
+        public async Task<IResult<T>> TapAsync(Func<T, Task> action)
+            => await (await resultTask).TapAsync(action);
+
+        /// <summary>
+        /// Awaits the result, then behaves like <c>Ensure</c>: returns the result of <paramref name="onFailure"/>
+        /// when the value of a successful result does not satisfy <paramref name="predicate"/>.
+        /// </summary>
+        /// <param name="predicate">The rule the value must satisfy.</param>
+        /// <param name="onFailure">Creates the failure to return when the rule is not satisfied.</param>
+        /// <remarks>An exception thrown by <paramref name="predicate"/>, <paramref name="onFailure"/> or the awaited task is not caught.</remarks>
+        public async Task<IResult<T>> EnsureAsync(Func<T, bool> predicate, Func<T, IResult<T>> onFailure)
+            => (await resultTask).Ensure(predicate, onFailure);
+
+        /// <summary>
+        /// Awaits the result, then returns the result of <paramref name="onFailure"/> when the value of a successful
+        /// result does not satisfy the asynchronous <paramref name="predicate"/>.
+        /// </summary>
+        /// <param name="predicate">The asynchronous rule the value must satisfy.</param>
+        /// <param name="onFailure">Creates the failure to return when the rule is not satisfied.</param>
+        /// <remarks>An exception thrown by <paramref name="predicate"/>, <paramref name="onFailure"/> or the awaited task is not caught.</remarks>
+        public async Task<IResult<T>> EnsureAsync(Func<T, Task<bool>> predicate, Func<T, IResult<T>> onFailure)
+            => await (await resultTask).EnsureAsync(predicate, onFailure);
     }
 }
