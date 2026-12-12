@@ -80,6 +80,47 @@ public sealed class ResultExtensionsOverloadTests
         Assert.Equal(Expected, await bound);
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public async Task ExplicitReturnType_StepReturnsDifferentRecords_InfersOutputType(int value, bool succeeds)
+    {
+        IResult<int> result = new Success<int>(value);
+        IResult<string> expected = succeeds ? new Success<string>("x") : new NotFound<string>();
+
+        IResult<string> bound = result.Bind(IResult<string> (v) => v > 1
+            ? new NotFound<string>()
+            : new Success<string>("x"));
+
+        Task<IResult<string>> boundAsync = result.BindAsync(async Task<IResult<string>> (v) =>
+        {
+            await Task.Yield();
+
+            if (v > 1)
+            {
+                return new NotFound<string>();
+            }
+
+            return new Success<string>("x");
+        });
+
+        Task<IResult<string>> boundFromTask = Task.FromResult(result).BindAsync(async Task<IResult<string>> (v) =>
+        {
+            await Task.Yield();
+
+            if (v > 1)
+            {
+                return new NotFound<string>();
+            }
+
+            return new Success<string>("x");
+        });
+
+        Assert.Equal(expected, bound);
+        Assert.Equal(expected, await boundAsync);
+        Assert.Equal(expected, await boundFromTask);
+    }
+
     [Fact]
     public async Task Chain_MixesSyncAndAsyncSteps()
     {

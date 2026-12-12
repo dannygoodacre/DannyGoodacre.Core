@@ -71,6 +71,8 @@ if (result is Success<Customer>(var customer))
 }
 ```
 
+`Success<T>` matches only the exact value type. An `IResult<Dog>` can be assigned to an `IResult<Animal>`, but its success is still a `Success<Dog>`, so `is Success<Animal>` is false. Use `Map` or `Bind` to read the value of such a result; both run on it.
+
 Use a `switch` expression to handle every outcome. Non-generic patterns such as `NotFound` also match the generic types, so one pattern works for every `T`:
 
 ```csharp
@@ -149,11 +151,36 @@ public async Task<IResult<Guid>> PayAsync(Guid orderId, CancellationToken cancel
 
 A failed step skips the rest of the chain. The step lambdas capture the `CancellationToken`, so the methods take none. As with `Map` and `Bind`, an exception thrown by a step or by the awaited task is not caught.
 
+### Lambdas that need a return type
+
+The compiler cannot always infer `TOut` from the records a `Bind` or `BindAsync` lambda returns, and reports `CS0411`. Give the lambda an explicit return type when it:
+
+- is `async` and returns a constructed record, such as `new Success<string>("x")`
+- returns more than one type of record, such as a `NotFound<string>` or a `Success<string>`
+
+```csharp
+IResult<string> bound = result.Bind(IResult<string> (v) => v > 1
+    ? new NotFound<string>()
+    : new Success<string>("x"));
+
+IResult<string> boundAsync = await result.BindAsync(async Task<IResult<string>> (v) =>
+{
+    await Task.Yield();
+
+    if (v > 1)
+    {
+        return new NotFound<string>();
+    }
+
+    return new Success<string>("x");
+});
+```
+
 ### Side effects and rules
 
 `Tap` runs a side effect on the value of a successful result and returns the same result, so the chain continues.
 
-`Ensure` checks a rule on the value of a successful result. If the rule is not satisfied, it returns the failure that `onFailure` creates; otherwise it returns the same result. A failure passes through both unchanged and skips the step.
+`Ensure` checks a rule on the value of a successful result. If the rule is not satisfied, it returns the failure that `onFailure` creates; otherwise it returns the same result. `onFailure` must return a failure, because `Ensure` returns its result without checking it. A failure passes through both unchanged and skips the step.
 
 ```csharp
 public IResult<Seat> TakeSeat(Guid seatId)
@@ -162,7 +189,16 @@ public IResult<Seat> TakeSeat(Guid seatId)
         .Tap(seat => seat.Take());
 ```
 
-Both have the same async forms as `Map` and `Bind`: `TapAsync` takes a step that returns a `Task`, and `EnsureAsync` takes a rule that returns a `Task<bool>`, in the same combinations of source and step. A step that returns a `Task`, including an `async` lambda, is awaited.
+Both have the same async forms as `Map` and `Bind`: `TapAsync` takes a step that returns a `Task`, and `EnsureAsync` takes a rule that returns a `Task<bool>`, in the same combinations of source and step.
+
+`TapAsync` and `EnsureAsync` await a step that returns a `Task`, including an `async` lambda. Two similar calls compile but do not await the step, so the chain continues before it finishes and you cannot catch its exceptions:
+
+- **An `async` lambda passed to `Tap`.** The compiler gives no warning. Always use `TapAsync` for an async side effect.
+- **A `ValueTask` step passed to `TapAsync` on a `Task<IResult<T>>`.** Await it inside an `async` lambda:
+
+```csharp
+await source.TapAsync(async value => await SaveValueTaskAsync(value));
+```
 
 ### Steps with no value
 

@@ -182,4 +182,80 @@ public sealed class ResultExtensionsTests
         Assert.Equal(0, calls);
         Assert.All(results, result => Assert.Equal(expected, result));
     }
+
+    [Fact]
+    public void Map_WhenSuccessIsUpcast_WrapsReturnedValue()
+    {
+        // Arrange
+        IResult<object> upcast = new Success<string>("value");
+
+        // Act
+        IResult<string> result = upcast.Map(value => $"#{value}");
+
+        // Assert
+        Assert.Equal(new Success<string>("#value"), result);
+    }
+
+    [Fact]
+    public void Map_WhenStepTakesBaseType_WrapsReturnedValue()
+    {
+        // Arrange
+        IResult<string> source = new Success<string>("value");
+        Func<object, string> step = value => $"#{value}";
+
+        // Act
+        IResult<string> result = source.Map(step);
+
+        // Assert
+        Assert.Equal(new Success<string>("#value"), result);
+    }
+
+    [Fact]
+    public void Bind_WhenSuccessIsUpcast_ReturnsStepResult()
+    {
+        // Arrange
+        IResult<object> upcast = new Success<string>("value");
+
+        // Act
+        IResult<string> result = upcast.Bind(_ => new Conflict<string>("stale"));
+
+        // Assert
+        Assert.Equal(new Conflict<string>("stale"), result);
+    }
+
+    [Fact]
+    public void Bind_WhenStepTakesBaseType_ReturnsStepResult()
+    {
+        // Arrange
+        IResult<string> source = new Success<string>("value");
+        Func<object, IResult<string>> step = _ => new Conflict<string>("stale");
+
+        // Act
+        IResult<string> result = source.Bind(step);
+
+        // Assert
+        Assert.Equal(new Conflict<string>("stale"), result);
+    }
+
+    [Fact]
+    public async Task AsyncOverloads_WhenSuccessIsUpcast_RunStep()
+    {
+        // Arrange
+        IResult<object> upcast = new Success<string>("value");
+        var source = Task.FromResult(upcast);
+
+        // Act
+        var results = new[]
+        {
+            await source.MapAsync(v => $"#{v}"),
+            await source.MapAsync(async v => { await Task.Yield(); return $"#{v}"; }),
+            await upcast.MapAsync(async v => { await Task.Yield(); return $"#{v}"; }),
+            await source.BindAsync(v => Result<string>.Success($"#{v}")),
+            await source.BindAsync(async v => { await Task.Yield(); return Result<string>.Success($"#{v}"); }),
+            await upcast.BindAsync(async v => { await Task.Yield(); return Result<string>.Success($"#{v}"); })
+        };
+
+        // Assert
+        Assert.All(results, result => Assert.Equal(new Success<string>("#value"), result));
+    }
 }

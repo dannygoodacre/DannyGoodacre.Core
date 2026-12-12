@@ -42,6 +42,7 @@ public static class Program
 
         Check(new Success<int>(2).Map(v => v + 1) is Success<int>(3), "Map runs on success");
         Check(new Success<int>(2).Bind(v => new Success<string>($"#{v}")) is Success<string>("#2"), "Bind runs on success");
+        Check(((IResult<object>)new Success<string>("a")).Map(v => $"#{v}") is Success<string>("#a"), "Map runs on an upcast success");
         Check(new NotFound<int>().Bind(v => new Success<int>(v)) is NotFound<int>, "Bind keeps a failure");
 
         IResult<string> chained = await Task.FromResult<IResult<int>>(new Success<int>(2))
