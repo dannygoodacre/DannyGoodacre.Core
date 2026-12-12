@@ -162,7 +162,7 @@ public static class ResultExtensions
         /// <param name="next">A step that returns a result without a value, such as saving changes.</param>
         /// <remarks>An exception thrown by <paramref name="next"/> is not caught.</remarks>
         public IResult Then(Func<T, IResult> next)
-            => result is Success<T>(var value)
+            => result is ISuccessValue<T> { Value: var value }
                 ? next(value)
                 : result;
 
@@ -173,7 +173,7 @@ public static class ResultExtensions
         /// <param name="next">An asynchronous step that returns a result without a value.</param>
         /// <remarks>An exception thrown by <paramref name="next"/> is not caught.</remarks>
         public async Task<IResult> ThenAsync(Func<T, Task<IResult>> next)
-            => result is Success<T>(var value)
+            => result is ISuccessValue<T> { Value: var value }
                 ? await next(value)
                 : result;
     }

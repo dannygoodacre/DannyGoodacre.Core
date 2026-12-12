@@ -65,6 +65,34 @@ public sealed class ResultExtensionsThenTests
     }
 
     [Fact]
+    public async Task Then_WhenSuccessIsUpcast_RunsStepForEveryOverload()
+    {
+        IResult<object> upcast = new Success<string>("value");
+        var source = Task.FromResult(upcast);
+
+        var results = new[]
+        {
+            upcast.Then(_ => new Conflict("stale")),
+            await upcast.ThenAsync(async _ => { await Task.Yield(); return new Conflict("stale"); }),
+            await source.ThenAsync(_ => new Conflict("stale")),
+            await source.ThenAsync(async _ => { await Task.Yield(); return new Conflict("stale"); })
+        };
+
+        Assert.All(results, result => Assert.Equal(new Conflict("stale"), result));
+    }
+
+    [Fact]
+    public void Then_WhenStepTakesBaseType_RunsStep()
+    {
+        IResult<string> source = new Success<string>("value");
+        Func<object, IResult> step = _ => new Conflict("stale");
+
+        IResult result = source.Then(step);
+
+        Assert.Equal(new Conflict("stale"), result);
+    }
+
+    [Fact]
     public async Task Chain_MixesBindEnsureAndThen()
     {
         Task<IResult> chained = Two
