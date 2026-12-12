@@ -71,6 +71,8 @@ if (result is Success<Customer>(var customer))
 }
 ```
 
+`Success<T>` matches only the exact value type. An `IResult<Dog>` can be assigned to an `IResult<Animal>`, but its success is still a `Success<Dog>`, so `is Success<Animal>` is false. Use `Map` or `Bind` to read the value of such a result; both run on it.
+
 Use a `switch` expression to handle every outcome. Non-generic patterns such as `NotFound` also match the generic types, so one pattern works for every `T`:
 
 ```csharp
@@ -148,6 +150,31 @@ public async Task<IResult<Guid>> PayAsync(Guid orderId, CancellationToken cancel
 ```
 
 A failed step skips the rest of the chain. The step lambdas capture the `CancellationToken`, so the methods take none. As with `Map` and `Bind`, an exception thrown by a step or by the awaited task is not caught.
+
+### Lambdas that need a return type
+
+The compiler cannot always infer `TOut` from the records a `Bind` or `BindAsync` lambda returns, and reports `CS0411`. Give the lambda an explicit return type when it:
+
+- is `async` and returns a constructed record, such as `new Success<string>("x")`
+- returns more than one type of record, such as a `NotFound<string>` or a `Success<string>`
+
+```csharp
+IResult<string> bound = result.Bind(IResult<string> (v) => v > 1
+    ? new NotFound<string>()
+    : new Success<string>("x"));
+
+IResult<string> boundAsync = await result.BindAsync(async Task<IResult<string>> (v) =>
+{
+    await Task.Yield();
+
+    if (v > 1)
+    {
+        return new NotFound<string>();
+    }
+
+    return new Success<string>("x");
+});
+```
 
 ### Side effects and rules
 
