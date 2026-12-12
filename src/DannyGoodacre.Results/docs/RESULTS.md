@@ -71,6 +71,8 @@ if (result is Success<Customer>(var customer))
 }
 ```
 
+`Success<T>` matches only the exact value type. An `IResult<Dog>` can be assigned to an `IResult<Animal>`, but its success is still a `Success<Dog>`, so `is Success<Animal>` is false. Use `Map` or `Bind` to read the value of such a result; both run on it.
+
 Use a `switch` expression to handle every outcome. Non-generic patterns such as `NotFound` also match the generic types, so one pattern works for every `T`:
 
 ```csharp

@@ -47,7 +47,7 @@ public static class ResultExtensions
         /// <param name="map">A step that cannot fail.</param>
         /// <remarks>An exception thrown by <paramref name="map"/> is not caught.</remarks>
         public IResult<TOut> Map<TOut>(Func<T, TOut> map)
-            => result is Success<T>(var value)
+            => result is ISuccessValue<T> { Value: var value }
                 ? new Success<TOut>(map(value))
                 : result.MapFailure<TOut>();
 
@@ -59,7 +59,7 @@ public static class ResultExtensions
         /// <param name="bind">A step that can fail.</param>
         /// <remarks>An exception thrown by <paramref name="bind"/> is not caught.</remarks>
         public IResult<TOut> Bind<TOut>(Func<T, IResult<TOut>> bind)
-            => result is Success<T>(var value)
+            => result is ISuccessValue<T> { Value: var value }
                 ? bind(value)
                 : result.MapFailure<TOut>();
 
@@ -72,7 +72,7 @@ public static class ResultExtensions
         /// <param name="map">An asynchronous step that cannot fail.</param>
         /// <remarks>An exception thrown by <paramref name="map"/> is not caught.</remarks>
         public async Task<IResult<TOut>> MapAsync<TOut>(Func<T, Task<TOut>> map)
-            => result is Success<T>(var value)
+            => result is ISuccessValue<T> { Value: var value }
                 ? new Success<TOut>(await map(value))
                 : result.MapFailure<TOut>();
 
@@ -84,7 +84,7 @@ public static class ResultExtensions
         /// <param name="bind">An asynchronous step that can fail.</param>
         /// <remarks>An exception thrown by <paramref name="bind"/> is not caught.</remarks>
         public async Task<IResult<TOut>> BindAsync<TOut>(Func<T, Task<IResult<TOut>>> bind)
-            => result is Success<T>(var value)
+            => result is ISuccessValue<T> { Value: var value }
                 ? await bind(value)
                 : result.MapFailure<TOut>();
     }
