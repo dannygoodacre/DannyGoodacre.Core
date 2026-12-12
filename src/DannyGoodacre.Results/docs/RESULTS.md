@@ -164,6 +164,18 @@ public IResult<Seat> TakeSeat(Guid seatId)
 
 Both have the same async forms as `Map` and `Bind`: `TapAsync` takes a step that returns a `Task`, and `EnsureAsync` takes a rule that returns a `Task<bool>`, in the same combinations of source and step. A step that returns a `Task`, including an `async` lambda, is awaited.
 
+### Steps with no value
+
+`Then` runs a step that returns a non-generic `IResult`, such as saving changes. Use `Bind` when the next step returns a value you keep using, and `Then` when it only has to succeed. A failure comes back unchanged and skips the step. After `Then` there is no value to chain on.
+
+```csharp
+public Task<IResult> CreateAsync(string name, int numberOfDecks, CancellationToken cancellationToken)
+    => TableAggregate.Create(name, numberOfDecks)
+        .ThenAsync(table => repository.SaveAsync(table, cancellationToken));
+```
+
+`ThenAsync` has the same source and step combinations as `MapAsync` and `BindAsync`. A step that returns a `Task<IResult<TOut>>` does not convert to a `Task<IResult>`, because `Task<T>` is not covariant. Await it inside an `async` lambda instead: `async table => await repository.FindAsync(table, cancellationToken)`.
+
 ## Equality
 
 Results use record value equality.

@@ -145,6 +145,28 @@ public static class ResultExtensions
             => result is Success<T>(var value) && !await predicate(value)
                 ? onFailure(value)
                 : result;
+
+        /// <summary>
+        /// Runs <paramref name="next"/> on the value of a successful result and returns its result. A failure is
+        /// returned unchanged and <paramref name="next"/> does not run.
+        /// </summary>
+        /// <param name="next">A step that returns a result without a value, such as saving changes.</param>
+        /// <remarks>An exception thrown by <paramref name="next"/> is not caught.</remarks>
+        public IResult Then(Func<T, IResult> next)
+            => result is Success<T>(var value)
+                ? next(value)
+                : result;
+
+        /// <summary>
+        /// Runs the asynchronous <paramref name="next"/> on the value of a successful result and returns its result.
+        /// A failure is returned unchanged and <paramref name="next"/> does not run.
+        /// </summary>
+        /// <param name="next">An asynchronous step that returns a result without a value.</param>
+        /// <remarks>An exception thrown by <paramref name="next"/> is not caught.</remarks>
+        public async Task<IResult> ThenAsync(Func<T, Task<IResult>> next)
+            => result is Success<T>(var value)
+                ? await next(value)
+                : result;
     }
 
     extension<T>(Task<IResult<T>> resultTask)
@@ -227,5 +249,23 @@ public static class ResultExtensions
         /// <remarks>An exception thrown by <paramref name="predicate"/>, <paramref name="onFailure"/> or the awaited task is not caught.</remarks>
         public async Task<IResult<T>> EnsureAsync(Func<T, Task<bool>> predicate, Func<T, IResult<T>> onFailure)
             => await (await resultTask).EnsureAsync(predicate, onFailure);
+
+        /// <summary>
+        /// Awaits the result, then behaves like <c>Then</c>: runs <paramref name="next"/> on the value of a
+        /// successful result and returns its result.
+        /// </summary>
+        /// <param name="next">A step that returns a result without a value.</param>
+        /// <remarks>An exception thrown by <paramref name="next"/> or by the awaited task is not caught.</remarks>
+        public async Task<IResult> ThenAsync(Func<T, IResult> next)
+            => (await resultTask).Then(next);
+
+        /// <summary>
+        /// Awaits the result, then runs the asynchronous <paramref name="next"/> on the value of a successful result
+        /// and returns its result.
+        /// </summary>
+        /// <param name="next">An asynchronous step that returns a result without a value.</param>
+        /// <remarks>An exception thrown by <paramref name="next"/> or by the awaited task is not caught.</remarks>
+        public async Task<IResult> ThenAsync(Func<T, Task<IResult>> next)
+            => await (await resultTask).ThenAsync(next);
     }
 }
