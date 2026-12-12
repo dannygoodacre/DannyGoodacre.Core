@@ -6,7 +6,7 @@ public static class Program
 {
     private static readonly List<string> Failures = [];
 
-    public static int Main()
+    public static async Task<int> Main()
     {
         IResult success = new Success();
         IResult<int> typedSuccess = new Success<int>(42);
@@ -39,6 +39,16 @@ public static class Program
 
         Check(failed[3].MapFailure<int>() is InternalError { Error.Code: "InvalidOperationException" }, "Error code from exception type");
         Check(failed[4].MapFailure<int>() is Invalid { ValidationState.HasErrors: true }, "Invalid keeps its validation state");
+
+        Check(new Success<int>(2).Map(v => v + 1) is Success<int>(3), "Map runs on success");
+        Check(new Success<int>(2).Bind(v => new Success<string>($"#{v}")) is Success<string>("#2"), "Bind runs on success");
+        Check(new NotFound<int>().Bind(v => new Success<int>(v)) is NotFound<int>, "Bind keeps a failure");
+
+        IResult<string> chained = await Task.FromResult<IResult<int>>(new Success<int>(2))
+            .BindAsync(async v => { await Task.Yield(); return Result<string>.Success($"#{v}"); })
+            .MapAsync(v => v + "!");
+        Check(chained is Success<string>("#2!"), "BindAsync and MapAsync chain on success");
+        Check(await Task.FromResult<IResult<int>>(new NotFound<int>()).MapAsync(async v => { await Task.Yield(); return v; }) is NotFound<int>, "MapAsync keeps a failure");
 
         foreach (string failure in Failures)
         {
