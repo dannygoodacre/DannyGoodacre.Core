@@ -2,6 +2,20 @@
 
 All packages are released together at the same version.
 
+## [1.0.0-alpha.5](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.4...v1.0.0-alpha.5) (2026-12-12)
+
+
+### Features
+
+* **results:** add Map, Bind and async variants ([#87](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/87)) ([c72b376](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/c72b376ed0e17978b70a7af1126f7e7aba202c1a))
+* **results:** add Tap and Ensure ([#89](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/89)) ([2ee9997](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/2ee9997e2f6cab2bc48c5cb73a9d90b8666dfcaa))
+* **results:** add Then ([#90](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/90)) ([2ed9c13](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/2ed9c13fa042cf7647569ab65c38fb96780b31e9))
+
+
+### Bug Fixes
+
+* **testing:** accept an upcast success in ShouldBeSuccess ([#92](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/92)) ([7be99ee](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/7be99ee806fede0371e6ac6f26bec68aca5444a8))
+
 ## [1.0.0-alpha.4](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.3...v1.0.0-alpha.4) (2026-12-06)
 
 
