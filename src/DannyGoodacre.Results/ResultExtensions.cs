@@ -96,7 +96,7 @@ public static class ResultExtensions
         /// <remarks>An exception thrown by <paramref name="action"/> is not caught.</remarks>
         public IResult<T> Tap(Action<T> action)
         {
-            if (result is Success<T>(var value))
+            if (result is ISuccessValue<T> { Value: var value })
             {
                 action(value);
             }
@@ -113,7 +113,7 @@ public static class ResultExtensions
         /// <param name="onFailure">Creates the failure to return when the rule is not satisfied.</param>
         /// <remarks>An exception thrown by <paramref name="predicate"/> or <paramref name="onFailure"/> is not caught.</remarks>
         public IResult<T> Ensure(Func<T, bool> predicate, Func<T, IResult<T>> onFailure)
-            => result is Success<T>(var value) && !predicate(value)
+            => result is ISuccessValue<T> { Value: var value } && !predicate(value)
                 ? onFailure(value)
                 : result;
 
@@ -125,7 +125,7 @@ public static class ResultExtensions
         /// <remarks>An exception thrown by <paramref name="action"/> is not caught.</remarks>
         public async Task<IResult<T>> TapAsync(Func<T, Task> action)
         {
-            if (result is Success<T>(var value))
+            if (result is ISuccessValue<T> { Value: var value })
             {
                 await action(value);
             }
@@ -142,7 +142,7 @@ public static class ResultExtensions
         /// <param name="onFailure">Creates the failure to return when the rule is not satisfied.</param>
         /// <remarks>An exception thrown by <paramref name="predicate"/> or <paramref name="onFailure"/> is not caught.</remarks>
         public async Task<IResult<T>> EnsureAsync(Func<T, Task<bool>> predicate, Func<T, IResult<T>> onFailure)
-            => result is Success<T>(var value) && !await predicate(value)
+            => result is ISuccessValue<T> { Value: var value } && !await predicate(value)
                 ? onFailure(value)
                 : result;
     }

@@ -125,6 +125,102 @@ public sealed class ResultExtensionsTapEnsureTests
     }
 
     [Fact]
+    public async Task Tap_WhenSuccessIsUpcast_RunsActionForEveryOverload()
+    {
+        // Arrange
+        IResult<object> upcast = new Success<string>("value");
+        var source = Task.FromResult(upcast);
+        var seen = new List<object>();
+
+        // Act
+        var results = new[]
+        {
+            upcast.Tap(v => seen.Add(v)),
+            await upcast.TapAsync(async v => { await Task.Yield(); seen.Add(v); }),
+            await source.TapAsync(v => seen.Add(v)),
+            await source.TapAsync(async v => { await Task.Yield(); seen.Add(v); })
+        };
+
+        // Assert
+        Assert.Equal(["value", "value", "value", "value"], seen);
+        Assert.All(results, result => Assert.Same(upcast, result));
+    }
+
+    [Fact]
+    public void Tap_WhenActionTakesBaseType_RunsAction()
+    {
+        // Arrange
+        IResult<string> source = new Success<string>("value");
+        object? seen = null;
+        Action<object> action = v => seen = v;
+
+        // Act
+        source.Tap(action);
+
+        // Assert
+        Assert.Equal("value", seen);
+    }
+
+    [Fact]
+    public async Task Ensure_WhenSuccessIsUpcast_ChecksRuleForEveryOverload()
+    {
+        // Arrange
+        IResult<object> upcast = new Success<string>("value");
+        var source = Task.FromResult(upcast);
+        var expected = new DomainError<object>("rule");
+
+        // Act
+        var results = new[]
+        {
+            upcast.Ensure(_ => false, _ => expected),
+            await upcast.EnsureAsync(async _ => { await Task.Yield(); return false; }, _ => expected),
+            await source.EnsureAsync(_ => false, _ => expected),
+            await source.EnsureAsync(async _ => { await Task.Yield(); return false; }, _ => expected)
+        };
+
+        // Assert
+        Assert.All(results, result => Assert.Same(expected, result));
+    }
+
+    [Fact]
+    public void Ensure_WhenRuleTakesBaseType_ChecksRule()
+    {
+        // Arrange
+        IResult<string> source = new Success<string>("value");
+        Func<object, bool> rule = _ => false;
+        Func<object, IResult<object>> onFailure = _ => new DomainError<object>("rule");
+
+        // Act
+        IResult<object> result = source.Ensure(rule, onFailure);
+
+        // Assert
+        Assert.Equal(new DomainError<object>("rule"), result);
+    }
+
+    [Fact]
+    public async Task TapAsync_WhenValueTaskStepIsWrappedInAsyncLambda_AwaitsStep()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var saved = false;
+
+        async ValueTask SaveAsync(int _)
+        {
+            await gate.Task;
+            saved = true;
+        }
+
+        // Act
+        Task<IResult<int>> tapped = Task.FromResult(Two).TapAsync(async v => await SaveAsync(v));
+
+        // Assert
+        Assert.False(tapped.IsCompleted);
+        gate.SetResult();
+        Assert.Same(Two, await tapped);
+        Assert.True(saved);
+    }
+
+    [Fact]
     public async Task Chain_MixesTapEnsureAndMap()
     {
         // Arrange
