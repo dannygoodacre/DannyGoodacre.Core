@@ -33,7 +33,7 @@ These extend `IResult` and `IResult<T>`. Each fails the test if the result is a 
 | `ShouldBeInternalError()` / `ShouldBeInternalError(error)` / `ShouldBeInternalError(exception)` | The result is `InternalError`, equal to this `Error` or carrying this exception if given. | The `Error`, with no argument |
 | `ShouldBeCanceled()` | The result is `Canceled`. | Nothing |
 
-On an `IResult`, `ShouldBeSuccess()` only checks `IsSuccess`. On an `IResult<T>`, it requires a `Success<T>` and returns its value.
+On an `IResult`, `ShouldBeSuccess()` only checks `IsSuccess`. On an `IResult<T>`, it returns the value, including when the result is a success of a derived type, such as a `Success<Dog>` held as an `IResult<Animal>`.
 
 ## ValidationState assertions
 
