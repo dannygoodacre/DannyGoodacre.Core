@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace DannyGoodacre.Results;
 
 /// <summary>
@@ -35,5 +37,35 @@ public static class ResultExtensions
 
                 _ => throw new ArgumentOutOfRangeException(nameof(result), $"Unsupported result type '{result.GetType().Name}'.")
             };
+    }
+
+    extension<T>(IResult<T> result)
+    {
+        /// <summary>
+        /// Gets the value of a successful result, or converts a failure with <see cref="MapFailure{TOut}"/> so a method
+        /// that returns <see cref="IResult{TOut}"/> can return it.
+        /// </summary>
+        /// <typeparam name="TOut">
+        /// The value type of the failure to return. It is inferred from an explicitly typed <paramref name="failure"/>,
+        /// such as <c>out IResult&lt;Order&gt;? failure</c>.
+        /// </typeparam>
+        /// <param name="value">The value of the result if it is a success; otherwise the default value.</param>
+        /// <param name="failure">The failure as an <see cref="IResult{TOut}"/> if the result is a failure; otherwise <see langword="null"/>.</param>
+        /// <returns><see langword="true"/> if the result is a success; otherwise <see langword="false"/>.</returns>
+        public bool TryGetValue<TOut>([MaybeNullWhen(false)] out T value, [NotNullWhen(false)] out IResult<TOut>? failure)
+        {
+            if (result is ISuccessValue<T> { Value: var successValue })
+            {
+                value = successValue;
+                failure = null;
+
+                return true;
+            }
+
+            value = default;
+            failure = result.MapFailure<TOut>();
+
+            return false;
+        }
     }
 }

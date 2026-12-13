@@ -40,6 +40,9 @@ public static class Program
         Check(failed[3].MapFailure<int>() is InternalError { Error.Code: "InvalidOperationException" }, "Error code from exception type");
         Check(failed[4].MapFailure<int>() is Invalid { ValidationState.HasErrors: true }, "Invalid keeps its validation state");
 
+        Check(new Success<int>(2).TryGetValue(out var tryValue, out IResult<string>? _) && tryValue == 2, "TryGetValue gets the value of a success");
+        Check(!new NotFound<int>().TryGetValue(out _, out IResult<string>? tryFailure) && tryFailure is NotFound<string>, "TryGetValue maps a failure");
+
         Check(new Success<int>(2).Map(v => v + 1) is Success<int>(3), "Map runs on success");
         Check(new Success<int>(2).Bind(v => new Success<string>($"#{v}")) is Success<string>("#2"), "Bind runs on success");
         Check(((IResult<object>)new Success<string>("a")).Map(v => $"#{v}") is Success<string>("#a"), "Map runs on an upcast success");

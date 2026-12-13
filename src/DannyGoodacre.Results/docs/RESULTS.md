@@ -99,23 +99,35 @@ string message = result switch
 
 ## Convert a failure to a different value type
 
-A method that returns `IResult<TOut>` cannot return an `IResult<TIn>` failure directly. `MapFailure<TOut>()` creates the same kind of failure for the new value type and keeps its data:
+A method that returns `IResult<TOut>` cannot return an `IResult<TIn>` failure directly. `TryGetValue` gets the value of a success, or the same kind of failure for the new value type with its data kept:
 
 ```csharp
 public IResult<Order> Create(string customerEmail, decimal total)
 {
     IResult<Customer> customerResult = customerLookup.FindActive(customerEmail);
 
-    if (customerResult is not Success<Customer>(var customer))
+    if (!customerResult.TryGetValue(out var customer, out IResult<Order>? failure))
     {
-        return customerResult.MapFailure<Order>();
+        return failure;
     }
 
     return new Success<Order>(new Order(Guid.NewGuid(), customer.Id, total));
 }
 ```
 
-Call `MapFailure` only after you confirm that the result is a failure; it throws for a success. A method that returns non-generic `IResult` does not need it, because `IResult<T>` is also an `IResult`.
+The compiler infers the failure's value type from the `out` variable, so declare it with its type; `out var failure` does not compile. After the check, `customer` is not null on success and `failure` is not null on failure. `TryGetValue` also gets the value of an upcast success, such as a `Success<Dog>` held as an `IResult<Animal>`.
+
+`MapFailure<TOut>()` does the conversion on its own, for when you already know the result is a failure, such as in a `switch` arm:
+
+```csharp
+return customerResult switch
+{
+    Success<Customer>(var customer) => new Success<Order>(new Order(Guid.NewGuid(), customer.Id, total)),
+    _ => customerResult.MapFailure<Order>()
+};
+```
+
+Call `MapFailure` only after you confirm that the result is a failure; it throws for a success. A method that returns non-generic `IResult` needs neither, because `IResult<T>` is also an `IResult`.
 
 ## Equality
 

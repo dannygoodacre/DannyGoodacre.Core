@@ -12,7 +12,7 @@ The package has three parts:
 
 [DannyGoodacre.Results.Functional](../DannyGoodacre.Results.Functional/README.md) adds `Map`, `Bind`, `Tap`, `Ensure`, and `Then` for chaining steps on a result.
 
-The reference docs are [RESULTS.md](docs/RESULTS.md) (creating and reading results, `MapFailure`, and equality), [ERRORS.md](docs/ERRORS.md) (`Error`), and [VALIDATION.md](docs/VALIDATION.md) (`ValidationState` and `ValidationError`).
+The reference docs are [RESULTS.md](docs/RESULTS.md) (creating and reading results, `TryGetValue`, `MapFailure`, and equality), [ERRORS.md](docs/ERRORS.md) (`Error`), and [VALIDATION.md](docs/VALIDATION.md) (`ValidationState` and `ValidationError`).
 
 ## Installation
 
