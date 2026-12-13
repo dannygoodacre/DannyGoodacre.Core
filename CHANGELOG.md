@@ -2,6 +2,13 @@
 
 All packages are released together at the same version.
 
+## [1.0.0-alpha.6](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.5...v1.0.0-alpha.6) (2026-12-13)
+
+
+### Bug Fixes
+
+* **results:** show extension member docs in IDEs ([#93](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/93)) ([076c9eb](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/076c9eba87d17d96606dea9482b149e87ae49714))
+
 ## [1.0.0-alpha.5](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.4...v1.0.0-alpha.5) (2026-12-12)
 
 
