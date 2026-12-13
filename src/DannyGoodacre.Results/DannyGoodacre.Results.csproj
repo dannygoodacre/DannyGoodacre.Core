@@ -22,4 +22,14 @@
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
+    <!--
+        shortcut: Rider and Visual Studio do not follow the inheritdoc that C# 14 extension blocks write for callers
+        (https://github.com/dotnet/roslyn/issues/83872), so copy the docs onto the methods callers see. Remove this
+        target and InlineExtensionDocs.xslt once both IDEs show extension member docs from a package.
+    -->
+    <Target Name="InlineExtensionDocs" AfterTargets="CoreCompile" Condition="'@(DocFileItem)' != ''">
+        <XslTransformation XmlInputPaths="@(DocFileItem)" XslInputPath="$(MSBuildThisFileDirectory)InlineExtensionDocs.xslt" OutputPaths="@(DocFileItem->'%(FullPath).inlined')" />
+        <Move SourceFiles="@(DocFileItem->'%(FullPath).inlined')" DestinationFiles="@(DocFileItem)" />
+    </Target>
+
 </Project>
