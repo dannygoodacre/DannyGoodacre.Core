@@ -17,7 +17,7 @@ public sealed record Success<T>(T Value) : ISuccessResult, IResult<T>, ISuccessV
 /// Matches a success whose value type is derived from <typeparamref name="T"/>, which <see cref="Success{T}"/> cannot
 /// because records are not covariant.
 /// </summary>
-internal interface ISuccessValue<out T>
+public interface ISuccessValue<out T>
 {
     T Value { get; }
 }

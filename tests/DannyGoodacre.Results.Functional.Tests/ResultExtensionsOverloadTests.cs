@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace DannyGoodacre.Results.Tests;
+namespace DannyGoodacre.Results.Functional.Tests;
 
 // The explicit variable types are the assertions: a wrong overload gives a different return type
 // (for example IResult<Task<string>> instead of Task<IResult<string>>), so the test would not compile.

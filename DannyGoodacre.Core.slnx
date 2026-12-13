@@ -6,12 +6,14 @@
         <Project Path="src/DannyGoodacre.Cqrs.EntityFrameworkCore/DannyGoodacre.Cqrs.EntityFrameworkCore.csproj" />
         <Project Path="src/DannyGoodacre.Cqrs.Examples/DannyGoodacre.Cqrs.Examples.csproj" />
         <Project Path="src\DannyGoodacre.Results\DannyGoodacre.Results.csproj" />
+        <Project Path="src/DannyGoodacre.Results.Functional/DannyGoodacre.Results.Functional.csproj" />
     </Folder>
     <Folder Name="/tests/">
         <Project Path="tests/DannyGoodacre.Cqrs.Tests/DannyGoodacre.Cqrs.Tests.csproj" />
         <Project Path="tests/DannyGoodacre.Cqrs.EntityFrameworkCore.Tests/DannyGoodacre.Cqrs.EntityFrameworkCore.Tests.csproj" />
         <Project Path="tests/DannyGoodacre.Cqrs.Examples.Tests/DannyGoodacre.Cqrs.Examples.Tests.csproj" />
         <Project Path="tests\DannyGoodacre.Results.Tests\DannyGoodacre.Results.Tests.csproj" />
+        <Project Path="tests/DannyGoodacre.Results.Functional.Tests/DannyGoodacre.Results.Functional.Tests.csproj" />
         <Project Path="tests/DannyGoodacre.Results.AotSmokeTest/DannyGoodacre.Results.AotSmokeTest.csproj" />
     </Folder>
 </Solution>
