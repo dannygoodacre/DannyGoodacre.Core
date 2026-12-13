@@ -151,8 +151,8 @@ public static class ResultAssertionExtensions
         /// <returns>The payload value contained within the successful result.</returns>
         public T ShouldBeSuccess()
         {
-            // A Success<Dog> held as an IResult<Animal> is not a Success<Animal>; Map creates one from its value.
-            var success = Assert.IsType<Success<T>>(result?.Map(value => value));
+            // A Success<Dog> held as an IResult<Animal> is not a Success<Animal>, but it is an ISuccessValue<Animal>.
+            var success = Assert.IsType<ISuccessValue<T>>(result, exactMatch: false);
 
             return success.Value;
         }

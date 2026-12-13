@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository
 
-.NET 10 libraries, each a separate NuGet package: `DannyGoodacre.Results` (result types), `DannyGoodacre.Cqrs` (decorator pipeline), `DannyGoodacre.Cqrs.EntityFrameworkCore`, `DannyGoodacre.Testing`, `DannyGoodacre.Cqrs.Testing`, plus the `DannyGoodacre.Cqrs.Examples` app. Only projects in `DannyGoodacre.Core.slnx` are part of the codebase; other folders under `src/` and `tests/` are untracked leftovers.
+.NET 10 libraries, each a separate NuGet package: `DannyGoodacre.Results` (result types), `DannyGoodacre.Results.Functional` (`Map`/`Bind` chaining), `DannyGoodacre.Cqrs` (decorator pipeline), `DannyGoodacre.Cqrs.EntityFrameworkCore`, `DannyGoodacre.Testing`, `DannyGoodacre.Cqrs.Testing`, plus the `DannyGoodacre.Cqrs.Examples` app. Only projects in `DannyGoodacre.Core.slnx` are part of the codebase; other folders under `src/` and `tests/` are untracked leftovers.
 
 ## Commands
 
@@ -20,7 +20,7 @@ Tests use xUnit v3 on Microsoft.Testing.Platform. `global.json` opts `dotnet tes
 
 ## Releases
 
-- Releases use release-please (`release.yml`, config in `release-please-config.json` and `.release-please-manifest.json`). Every push to `main` keeps a release PR open with the next version and `CHANGELOG.md` generated from conventional commits; `docs`, `chore`, `refactor`, `test`, `build` and `ci` commits are hidden and alone never cause a release. Merging the PR tags `v<version>` and creates the GitHub release, then the `publish` job waits at the `release` environment (required reviewer), tests, packs all five packages at that version (`-p:Version`), pushes them to GitHub Packages and nuget.org, and attaches them to the release. The `.csproj` files carry no `<Version>`, so local builds are 1.0.0. The packages stay in step, which `DannyGoodacre.Cqrs.Testing`'s exact-version pin relies on.
+- Releases use release-please (`release.yml`, config in `release-please-config.json` and `.release-please-manifest.json`). Every push to `main` keeps a release PR open with the next version and `CHANGELOG.md` generated from conventional commits; `docs`, `chore`, `refactor`, `test`, `build` and `ci` commits are hidden and alone never cause a release. Merging the PR tags `v<version>` and creates the GitHub release, then the `publish` job waits at the `release` environment (required reviewer), tests, packs all six packages at that version (`-p:Version`), pushes them to GitHub Packages and nuget.org, and attaches them to the release. The `.csproj` files carry no `<Version>`, so local builds are 1.0.0. The packages stay in step, which `DannyGoodacre.Cqrs.Testing`'s exact-version pin relies on.
 - Versioning is `prerelease` with `prerelease: true`, so every release bumps the alpha number (`1.0.0-alpha.3` → `1.0.0-alpha.4`). To leave the alpha line, set `prerelease` to `false` or merge a commit with a `Release-As: <version>` footer.
 - nuget.org publishing uses Trusted Publishing (OIDC via `NuGet/login`), so there is no API key secret; the policy on nuget.org must name `release.yml`. The tag and release exist before the packages are pushed, so recover a failed `publish` job with "Re-run failed jobs"; `--skip-duplicate` skips packages already pushed.
 - Each package packs its `README.md`. `release.yml` rewrites relative links to absolute GitHub URLs at the release tag before packing, so keep links relative in the repository.

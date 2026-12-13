@@ -61,7 +61,7 @@ jobs:
 
       - name: Pack
         run: |
-          for project in Results Cqrs Cqrs.EntityFrameworkCore Testing Cqrs.Testing; do
+          for project in Results Results.Functional Cqrs Cqrs.EntityFrameworkCore Testing Cqrs.Testing; do
             dotnet pack "src/DannyGoodacre.$project/DannyGoodacre.$project.csproj" \
               --configuration Release \
               -p:Version="$VERSION" \

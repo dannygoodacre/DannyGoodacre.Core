@@ -20,11 +20,11 @@ public sealed class DocumentationFileTests
     }
 
     [Fact]
-    public void Map_HasItsSummaryOnTheMethodCallersSee()
+    public void MapFailure_HasItsSummaryOnTheMethodCallersSee()
     {
-        var map = Assert.Single(Members, member => ((string?)member.Attribute("name"))?.StartsWith("M:DannyGoodacre.Results.ResultExtensions.Map``2(") == true);
+        var mapFailure = Assert.Single(Members, member => ((string?)member.Attribute("name"))?.StartsWith("M:DannyGoodacre.Results.ResultExtensions.MapFailure``1(") == true);
 
-        Assert.StartsWith("Runs", map.Element("summary")?.Value.Trim());
-        Assert.NotNull(map.Element("param"));
+        Assert.StartsWith("Converts", mapFailure.Element("summary")?.Value.Trim());
+        Assert.NotNull(mapFailure.Element("exception"));
     }
 }

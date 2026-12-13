@@ -1,4 +1,4 @@
-namespace DannyGoodacre.Results.Tests;
+namespace DannyGoodacre.Results.Functional.Tests;
 
 public sealed class ResultExtensionsTests
 {

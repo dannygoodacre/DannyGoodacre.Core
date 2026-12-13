@@ -11,11 +11,13 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\DannyGoodacre.Results\DannyGoodacre.Results.csproj" />
+        <ProjectReference Include="..\..\src\DannyGoodacre.Results.Functional\DannyGoodacre.Results.Functional.csproj" />
     </ItemGroup>
 
     <ItemGroup>
         <!-- Analyze all of the library, not only the code this program calls. -->
         <TrimmerRootAssembly Include="DannyGoodacre.Results" />
+        <TrimmerRootAssembly Include="DannyGoodacre.Results.Functional" />
     </ItemGroup>
 
 </Project>

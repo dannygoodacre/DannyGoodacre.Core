@@ -4,6 +4,16 @@ namespace DannyGoodacre.Results.Tests;
 
 public sealed class ResultAssertionExtensionsTests
 {
+    public static TheoryData<IResult<int>> Failures =>
+    [
+        new Canceled<int>(),
+        new Conflict<int>("conflict"),
+        new DomainError<int>("rule"),
+        new InternalError<int>(new Error("fault")),
+        new Invalid<int>(new ValidationState()),
+        new NotFound<int>()
+    ];
+
     [Fact]
     public void ShouldBeSuccess_WhenSuccessIsUpcast_ReturnsValue()
     {
@@ -29,7 +39,7 @@ public sealed class ResultAssertionExtensionsTests
     }
 
     [Theory]
-    [MemberData(nameof(ResultExtensionsTests.Failures), MemberType = typeof(ResultExtensionsTests))]
+    [MemberData(nameof(Failures))]
     public void ShouldBeSuccess_WhenFailure_Fails(IResult<int> failure)
         => Assert.Throws<IsTypeException>(() => failure.ShouldBeSuccess());
 

@@ -1,4 +1,4 @@
-namespace DannyGoodacre.Results.Tests;
+namespace DannyGoodacre.Results.Functional.Tests;
 
 // The explicit variable types are the assertions: a wrong overload gives a different return type.
 public sealed class ResultExtensionsThenTests
