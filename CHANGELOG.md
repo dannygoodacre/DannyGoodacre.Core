@@ -2,6 +2,18 @@
 
 All packages are released together at the same version.
 
+## [1.0.0-alpha.7](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.6...v1.0.0-alpha.7) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **results:** `Map`, `Bind`, `Tap`, `Ensure`, `Then` and their async forms are no longer in `DannyGoodacre.Results`. Add a reference to `DannyGoodacre.Results.Functional` to keep using them.
+
+### Features
+
+* **results:** add TryGetValue ([#96](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/96)) ([fb60b3b](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/fb60b3b30b8493831a5d12181459349ad3214b6f))
+* **results:** move chaining extensions to DannyGoodacre.Results.Functional ([#95](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/95)) ([21c8bda](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/21c8bda01d78fb432ffa77b1dae19558c853deee))
+
 ## [1.0.0-alpha.6](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.5...v1.0.0-alpha.6) (2026-12-13)
 
 
