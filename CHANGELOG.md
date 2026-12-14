@@ -2,6 +2,46 @@
 
 All packages are released together at the same version.
 
+## [1.0.0-alpha.8](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.7...v1.0.0-alpha.8) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **results:** give every outcome type a consistent one-line ToString ([#107](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/107))
+* **cqrs:** value-returning commands must declare their result type.
+    - A command handled by `ICommandHandler<TCommand, TResult>` or hooked by
+    `IPostCommitHook<TCommand, TResult>` must implement `ICommand<TResult>`,
+    `IStateCommand<TResult>` or `ITransactedStateCommand<TResult>` in place
+    of `ICommand`, `IStateCommand` or `ITransactedStateCommand`, e.g.
+    `record RegisterCustomerCommand(...) : IStateCommand<Guid>`.
+    - `IQuery<TResult>` is no longer covariant.
+    - The handler and post-commit hook interfaces are no longer
+    contravariant. The pipeline always resolved them by exact type, so only
+    code that assigns a base-type handler or hook to a derived-type variable
+    is affected.
+    - A request with more than one handler of any shape now fails at
+    startup, and the startup error message is grouped by request type.
+* **cqrs-testing:** remove the decorator test contexts from the package ([#100](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/100))
+* **results:** round-trip ValidationError and ValidationState through JSON ([#101](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/101))
+* **cqrs-efcore:** rename DbContextTransaction to DbContextUnit and move registration to DannyGoodacre.Cqrs ([#99](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/99))
+
+### Features
+
+* **cqrs-testing:** add CqrsTestHost and FakeTransactionUnit for testing handlers through the pipeline ([#104](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/104)) ([91a8bb5](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/91a8bb516587fe76914f81ac0c0227e2d82c955a))
+* **cqrs:** enforce one handler per request type ([#103](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/103)) ([d99c120](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/d99c120c99fb1f506969c1a255157a7741596e03))
+
+
+### Bug Fixes
+
+* **results:** give every outcome type a consistent one-line ToString ([#107](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/107)) ([f3d0591](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/f3d05915ad195691992e61b0c3b3ff68409b637e))
+* **results:** round-trip ValidationError and ValidationState through JSON ([#101](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/101)) ([7ec4f68](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/7ec4f681ad5c8414e58cb9ad89196a0f49de06f0))
+
+
+### Code Refactoring
+
+* **cqrs-efcore:** rename DbContextTransaction to DbContextUnit and move registration to DannyGoodacre.Cqrs ([#99](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/99)) ([02ae875](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/02ae87587633fc1ceda46af8f3e20a4bcb48c9e3))
+* **cqrs-testing:** remove the decorator test contexts from the package ([#100](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/100)) ([775fd68](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/775fd680326dfbfb4c2932d5eef3f0c95b102089))
+
 ## [1.0.0-alpha.7](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.6...v1.0.0-alpha.7) (2026-12-13)
 
 
