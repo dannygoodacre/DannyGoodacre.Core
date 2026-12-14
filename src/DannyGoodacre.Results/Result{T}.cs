@@ -36,14 +36,14 @@ public sealed record Canceled<T> : Canceled, IResult<T>;
 /// A <see cref="Conflict"/> result for a method that returns <see cref="IResult{T}"/>.
 /// </summary>
 /// <typeparam name="T">The value type of the result.</typeparam>
-/// <param name="Message">A description of the conflict.</param>
+/// <param name="Message">A description of the conflict. A <see langword="null"/> or blank message becomes <c>"A conflict occurred."</c>.</param>
 public sealed record Conflict<T>(string Message) : Conflict(Message), IResult<T>;
 
 /// <summary>
 /// A <see cref="DomainError"/> result for a method that returns <see cref="IResult{T}"/>.
 /// </summary>
 /// <typeparam name="T">The value type of the result.</typeparam>
-/// <param name="Message">A description of the rule that stopped the operation.</param>
+/// <param name="Message">A description of the rule that stopped the operation. A <see langword="null"/> or blank message becomes <c>"A business rule was violated."</c>.</param>
 public sealed record DomainError<T>(string Message) : DomainError(Message), IResult<T>;
 
 /// <summary>
