@@ -18,7 +18,7 @@ public sealed class UnitTestDbContext(DbContextOptions<UnitTestDbContext> option
     public DbSet<TestEntity> TestEntities => Set<TestEntity>();
 }
 
-public sealed class DbContextTransactionTests : IAsyncLifetime
+public sealed class DbContextUnitTests : IAsyncLifetime
 {
     private SqliteConnection _connection = null!;
 
@@ -62,7 +62,7 @@ public sealed class DbContextTransactionTests : IAsyncLifetime
         // Arrange
         await using var context = CreateDbContext();
 
-        var transactionUnit = new DbContextTransaction<UnitTestDbContext>(context);
+        var transactionUnit = new DbContextUnit<UnitTestDbContext>(context);
 
         var newEntity = new TestEntity { Name = "Entity 4" };
 
@@ -95,7 +95,7 @@ public sealed class DbContextTransactionTests : IAsyncLifetime
         {
             await using IDbContextTransaction transaction = await unitTestContext.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
 
-            var transactionUnit = new DbContextTransaction<UnitTestDbContext>(unitTestContext);
+            var transactionUnit = new DbContextUnit<UnitTestDbContext>(unitTestContext);
 
             // Act
             result = await transactionUnit.ExecuteInTransactionAsync(async cancellationToken =>
@@ -135,7 +135,7 @@ public sealed class DbContextTransactionTests : IAsyncLifetime
 
         await using (UnitTestDbContext unitTestContext = CreateDbContext())
         {
-            var transactionUnit = new DbContextTransaction<UnitTestDbContext>(unitTestContext);
+            var transactionUnit = new DbContextUnit<UnitTestDbContext>(unitTestContext);
 
             // Act
             result = await transactionUnit.ExecuteInTransactionAsync(async cancellationToken =>
@@ -170,7 +170,7 @@ public sealed class DbContextTransactionTests : IAsyncLifetime
 
         await using (UnitTestDbContext unitTestContext = CreateDbContext())
         {
-            var transactionUnit = new DbContextTransaction<UnitTestDbContext>(unitTestContext);
+            var transactionUnit = new DbContextUnit<UnitTestDbContext>(unitTestContext);
 
             // Act
             result = await transactionUnit.ExecuteInTransactionAsync(async cancellationToken =>
@@ -206,7 +206,7 @@ public sealed class DbContextTransactionTests : IAsyncLifetime
 
         await using UnitTestDbContext unitTestContext = CreateDbContext();
 
-        var transactionUnit = new DbContextTransaction<UnitTestDbContext>(unitTestContext);
+        var transactionUnit = new DbContextUnit<UnitTestDbContext>(unitTestContext);
 
         // Act & Assert
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -238,7 +238,7 @@ public sealed class DbContextTransactionTests : IAsyncLifetime
         // Arrange
         await using UnitTestDbContext context = CreateDbContext();
 
-        IStateUnit stateUnit = new DbContextTransaction<UnitTestDbContext>(context);
+        IStateUnit stateUnit = new DbContextUnit<UnitTestDbContext>(context);
 
         // Act & Assert
         Assert.False(stateUnit.HasActiveTransaction);
