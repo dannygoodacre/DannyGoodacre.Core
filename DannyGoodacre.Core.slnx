@@ -10,6 +10,7 @@
     </Folder>
     <Folder Name="/tests/">
         <Project Path="tests/DannyGoodacre.Cqrs.Tests/DannyGoodacre.Cqrs.Tests.csproj" />
+        <Project Path="tests/DannyGoodacre.Cqrs.Testing.Tests/DannyGoodacre.Cqrs.Testing.Tests.csproj" />
         <Project Path="tests/DannyGoodacre.Cqrs.EntityFrameworkCore.Tests/DannyGoodacre.Cqrs.EntityFrameworkCore.Tests.csproj" />
         <Project Path="tests/DannyGoodacre.Cqrs.Examples.Tests/DannyGoodacre.Cqrs.Examples.Tests.csproj" />
         <Project Path="tests\DannyGoodacre.Results.Tests\DannyGoodacre.Results.Tests.csproj" />
