@@ -21,7 +21,7 @@ The assertions use xUnit v3 (`xunit.v3.assert`) and support every stable xUnit v
 
 ## Result assertions
 
-These extend `IResult` and `IResult<T>`. Each fails the test if the result is a different type, and matches both the generic and non-generic forms, so `ShouldBeNotFound()` passes for `NotFound` and `NotFound<T>`.
+These extend `IResult` and `IResult<T>`. Each fails the test if the result is a different type, and the failure message shows the result it got, including any validation errors or exception. Each matches both the generic and non-generic forms, so `ShouldBeNotFound()` passes for `NotFound` and `NotFound<T>`.
 
 | Method | Passes when | Returns |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ On an `IResult`, `ShouldBeSuccess()` only checks `IsSuccess`. On an `IResult<T>`
 | `ShouldHaveErrorsFor(property, params ValidationError[] expected)` | The property has exactly these errors, in this order. |
 | `ShouldMatch(expected)` | Both states have the same properties and equal `ValidationError`s for each, in order. Property names are compared case-insensitively. |
 
-Assert on the code, which is the contract, rather than the English message. A failure names the property. The code-only assertions list the codes that were found, and the others show the code, message, and arguments of the expected and found errors.
+Assert on the code, which is the contract, rather than the English message. A failure names the property; `ShouldMatch` names every property that is missing or unexpected. The code-only assertions list the codes that were found, and the others show the code, message, and arguments of the expected and found errors.
 
 ## Error assertions
 

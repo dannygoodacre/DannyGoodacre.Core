@@ -42,8 +42,13 @@ public sealed class ValidationState : IEquatable<ValidationState>
     /// <summary>
     /// Appends a validation error to the specified property name.
     /// </summary>
+    /// <param name="property">The property name. An empty or whitespace name is allowed, for an error on the whole object.</param>
+    /// <param name="error">The error to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
     public void AddError(string property, ValidationError error)
     {
+        ArgumentNullException.ThrowIfNull(property);
+
         _errors ??= new Dictionary<string, List<ValidationError>>(StringComparer.OrdinalIgnoreCase);
 
         _errorsView = null;
@@ -60,9 +65,15 @@ public sealed class ValidationState : IEquatable<ValidationState>
     /// <summary>
     /// Appends a validation error to the specified property name only when <paramref name="condition"/> is <see langword="true"/>.
     /// </summary>
+    /// <param name="condition">Whether to add the error.</param>
+    /// <param name="property">The property name. An empty or whitespace name is allowed, for an error on the whole object.</param>
+    /// <param name="error">The error to add.</param>
     /// <returns><paramref name="condition"/>, so the caller knows whether an error was added.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>, even when <paramref name="condition"/> is <see langword="false"/>.</exception>
     public bool AddErrorIf(bool condition, string property, ValidationError error)
     {
+        ArgumentNullException.ThrowIfNull(property);
+
         if (condition)
         {
             AddError(property, error);
@@ -74,8 +85,12 @@ public sealed class ValidationState : IEquatable<ValidationState>
     /// <summary>
     /// Merges another <see cref="ValidationState"/> into this instance.
     /// </summary>
+    /// <param name="other">The state whose errors to copy.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="other"/> is <see langword="null"/>.</exception>
     public void Merge(ValidationState other)
     {
+        ArgumentNullException.ThrowIfNull(other);
+
         if (other._errors is null)
         {
             return;
