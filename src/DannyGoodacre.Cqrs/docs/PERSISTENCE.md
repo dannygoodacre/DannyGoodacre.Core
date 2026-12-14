@@ -1,6 +1,6 @@
 # Persistence
 
-How the pipeline connects to a database: the `IStateUnit` and `ITransactionUnit` contracts, the EF Core implementation `DbContextTransaction<TDbContext>`, and EF Core execution strategy retries.
+How the pipeline connects to a database: the `IStateUnit` and `ITransactionUnit` contracts, the EF Core implementation `DbContextUnit<TDbContext>`, and EF Core execution strategy retries.
 
 ## Contracts
 
@@ -45,7 +45,7 @@ The transaction decorator calls it for each `ITransactedStateCommand`, and insid
 
 ## Registration
 
-For EF Core, [DannyGoodacre.Cqrs.EntityFrameworkCore](../../DannyGoodacre.Cqrs.EntityFrameworkCore/README.md) provides `DbContextTransaction<TDbContext>`, which implements both contracts on one `DbContext`. `AddEntityFrameworkUnits<TDbContext>()` registers one scoped instance as both `IStateUnit` and `ITransactionUnit`. Its README describes how it commits, rolls back, and retries. For any other data store, see [Custom implementation](#custom-implementation).
+For EF Core, [DannyGoodacre.Cqrs.EntityFrameworkCore](../../DannyGoodacre.Cqrs.EntityFrameworkCore/README.md) provides `DbContextUnit<TDbContext>`, which implements both contracts on one `DbContext`. `AddEntityFrameworkUnits<TDbContext>()` registers one scoped instance as both `IStateUnit` and `ITransactionUnit`. Its README describes how it commits, rolls back, and retries. For any other data store, see [Custom implementation](#custom-implementation).
 
 > **Warning:** If you register the units yourself, register one instance for both interfaces. Child state commands must save on the same `DbContext` that holds the transaction.
 
@@ -56,7 +56,7 @@ For EF Core, [DannyGoodacre.Cqrs.EntityFrameworkCore](../../DannyGoodacre.Cqrs.E
 An EF Core connection can have only one active transaction. Child commands inside an `ITransactedStateCommand` never start a second one:
 
 1. The outermost `ITransactedStateCommand` calls `ExecuteInTransactionAsync`. No transaction is open, so the unit opens one.
-2. A child `IStateCommand` only calls `SaveChangesAsync`; the state decorator never opens a transaction. `IStateUnit` and `ITransactionUnit` resolve to the same scoped `DbContextTransaction<TDbContext>`, so the save runs on the `DbContext` that holds the outer transaction. EF Core writes inside it without committing. The database applies its constraints, and later steps can read the rows.
+2. A child `IStateCommand` only calls `SaveChangesAsync`; the state decorator never opens a transaction. `IStateUnit` and `ITransactionUnit` resolve to the same scoped `DbContextUnit<TDbContext>`, so the save runs on the `DbContext` that holds the outer transaction. EF Core writes inside it without committing. The database applies its constraints, and later steps can read the rows.
 3. A child `ITransactedStateCommand` calls `ExecuteInTransactionAsync`. The unit sees the open transaction and runs the operation inside it.
 4. Only the outermost call commits. If a later step fails, the rollback also removes the rows from earlier child saves.
 
@@ -78,7 +78,7 @@ Because the strategy replays the whole operation, the handler of an `ITransacted
 
 ### Custom implementation
 
-To use a different data store, or change the EF Core behavior, implement `ITransactionUnit` yourself (it extends `IStateUnit`, so one class covers both), using [`DbContextTransaction.cs`](../../DannyGoodacre.Cqrs.EntityFrameworkCore/DbContextTransaction.cs) as the reference. Your implementation must:
+To use a different data store, or change the EF Core behavior, implement `ITransactionUnit` yourself (it extends `IStateUnit`, so one class covers both), using [`DbContextUnit.cs`](../../DannyGoodacre.Cqrs.EntityFrameworkCore/DbContextUnit.cs) as the reference. Your implementation must:
 
 1. Run the operation inside an already open transaction rather than start a second one.
 2. Otherwise start a transaction, inside the store's execution strategy if it has one.
