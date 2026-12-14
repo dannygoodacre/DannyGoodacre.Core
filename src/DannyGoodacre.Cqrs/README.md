@@ -13,7 +13,7 @@ DannyGoodacre.Cqrs is a CQRS library for .NET 10. It sends each command and quer
 | [DannyGoodacre.Results](../DannyGoodacre.Results/README.md) | `IResult`, `IResult<T>`, `Error`, and `ValidationState` |
 | [DannyGoodacre.Cqrs.EntityFrameworkCore](../DannyGoodacre.Cqrs.EntityFrameworkCore/README.md) | The EF Core implementation of `IStateUnit` and `ITransactionUnit` |
 | [DannyGoodacre.Testing](../DannyGoodacre.Testing/README.md) | xUnit assertions for results, `ValidationState`, and `Error` |
-| [DannyGoodacre.Cqrs.Testing](../DannyGoodacre.Cqrs.Testing/README.md) | xUnit assertions for the pipeline's log events |
+| [DannyGoodacre.Cqrs.Testing](../DannyGoodacre.Cqrs.Testing/README.md) | A test host for the real pipeline, a fake transaction unit, and log event assertions |
 
 ## Installation
 
