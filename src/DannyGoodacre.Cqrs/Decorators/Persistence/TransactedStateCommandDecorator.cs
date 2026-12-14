@@ -15,7 +15,10 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
 
     private readonly IPostCommitHook<TCommand>[] _postCommitHooks = [.. postCommitHooks];
 
-    public async Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
+    public Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
+        => postCommitScope.TrackAsync(HandleCoreAsync(command, cancellationToken));
+
+    private async Task<IResult> HandleCoreAsync(TCommand command, CancellationToken cancellationToken)
     {
         if (command is not ITransactedStateCommand)
         {
@@ -42,6 +45,11 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
                 if (innerResult.IsFailure)
                 {
                     return innerResult;
+                }
+
+                if (isOutermost && postCommitScope.IsDoomed)
+                {
+                    return new InternalError(new Error(PostCommitScope.DoomedMessage));
                 }
 
                 await transactionUnit.SaveChangesAsync(ct);
@@ -111,7 +119,10 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
 
     private readonly IPostCommitHook<TCommand, TResult>[] _postCommitHooks = [.. postCommitHooks];
 
-    public async Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
+    public Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
+        => postCommitScope.TrackAsync(HandleCoreAsync(command, cancellationToken));
+
+    private async Task<IResult<TResult>> HandleCoreAsync(TCommand command, CancellationToken cancellationToken)
     {
         if (command is not ITransactedStateCommand)
         {
@@ -138,6 +149,11 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
                 if (innerResult.IsFailure)
                 {
                     return innerResult;
+                }
+
+                if (isOutermost && postCommitScope.IsDoomed)
+                {
+                    return new InternalError<TResult>(new Error(PostCommitScope.DoomedMessage));
                 }
 
                 await transactionUnit.SaveChangesAsync(ct);

@@ -117,7 +117,7 @@ Because the logging decorator is outermost, a failure from an inner decorator is
 
 ## Scopes and service lifetimes
 
-Every service the pipeline uses is scoped: handlers and their decorators, validators, post-commit hooks, `IStateUnit` and `ITransactionUnit` (which you register, normally with `AddEntityFrameworkUnits<TDbContext>()`), and the internal `PostCommitScope` that holds the deferred hooks of child commands.
+Every service the pipeline uses is scoped: handlers and their decorators, validators, post-commit hooks, `IStateUnit` and `ITransactionUnit` (which you register, normally with `AddEntityFrameworkUnits<TDbContext>()`), and the internal `PostCommitScope` that holds the deferred hooks of child commands and records whether a child command failed inside the transaction.
 
 They must come from one service scope, so that they share one `DbContext`, one transaction, and one list of deferred hooks. EF Core already requires this, because a child command joins the outer transaction only if it uses the same `DbContext`, so the pipeline adds no new constraint. In practice:
 

@@ -160,7 +160,7 @@ dotnet run --project tests/DannyGoodacre.Cqrs.Examples.Tests # pipeline tests
 - **One pipeline for all requests.** Logging, validation, transactions, and persistence apply to every handler without code in the handler.
 - **Validation before data access.** A failed validator stops the request before any transaction or database call.
 - **Automatic save.** The pipeline calls `SaveChangesAsync` after a successful `IStateCommand` handler.
-- **Explicit transactions.** An `ITransactedStateCommand` runs its child commands and queries in one transaction that rolls back if the command fails. A failed child `ITransactedStateCommand` rolls back only its own changes, so the parent can return the failure or carry on.
+- **Explicit transactions.** An `ITransactedStateCommand` runs its child commands and queries in one transaction that succeeds or fails as a whole. If any child command fails, nothing is committed.
 - **Post-commit hooks.** Side effects such as emails run only after the data is committed.
 - **No control-flow exceptions.** Handlers return results. The pipeline converts unexpected exceptions to `InternalError` and cancellations to `Canceled`.
 - **Structured logs.** Each log entry has a fixed event ID from `CqrsLogEvent`.

@@ -41,8 +41,6 @@ public interface ITransactionUnit : IStateUnit
 | Returns a result where `IsFailure` is `true` | Roll back, then return the result. |
 | Throws an exception | Roll back, then rethrow. |
 
-If a transaction is already open, the operation runs inside it instead. On success the outermost call commits. On a failure result or an exception, only the operation's own changes are undone, so the caller can return the failure or continue. See [Nested transactions](#nested-transactions).
-
 The transaction decorator calls it for each `ITransactedStateCommand`, and inside the operation calls the handler and then `SaveChangesAsync`. The operation is a delegate rather than a value so that the unit can run it again after a transient fault; see [Execution strategy retries](#execution-strategy-retries).
 
 ## Registration
@@ -59,12 +57,12 @@ An EF Core connection can have only one active transaction. Child commands insid
 
 1. The outermost `ITransactedStateCommand` calls `ExecuteInTransactionAsync`. No transaction is open, so the unit opens one.
 2. A child `IStateCommand` only calls `SaveChangesAsync`; the state decorator never opens a transaction. `IStateUnit` and `ITransactionUnit` resolve to the same scoped `DbContextUnit<TDbContext>`, so the save runs on the `DbContext` that holds the outer transaction. EF Core writes inside it without committing. The database applies its constraints, and later steps can read the rows.
-3. A child `ITransactedStateCommand` calls `ExecuteInTransactionAsync`. The unit sees the open transaction, creates a savepoint, and runs the operation inside it. If the child returns a failure or throws, the unit rolls back to the savepoint and returns the change tracker to its state before the child ran. The child's rows and tracked changes are gone, the parent's pending changes remain, and the parent can return the failure or carry on.
-4. Only the outermost call commits. If the outermost command fails, the rollback also removes the rows from earlier child saves.
+3. A child `ITransactedStateCommand` calls `ExecuteInTransactionAsync`. The unit sees the open transaction and runs the operation inside it.
+4. Only the outermost call commits. If a later step fails, the rollback also removes the rows from earlier child saves.
 
-> **Note:** A parent that recovers from a failed nested `ITransactedStateCommand` and carries on needs a provider that supports savepoints. Without them, such as on SQL Server with `MultipleActiveResultSets` on, `DbContextUnit` rolls back the whole transaction when the outermost command finishes, and the command returns `InternalError`. Parents that return the child's failure are unaffected.
+A transacted command succeeds or fails as a whole. If a child state command or child transacted command fails or throws, nothing is committed, even if the parent handles the failure and carries on: the outermost command rolls back and returns `InternalError`. Return the child's failure instead, for example with `MapFailure`. To recover from a step that may fail and carry on, run that step outside the transaction.
 
-A failed child `IStateCommand` gets no savepoint. The state decorator skips its save, but the changes its handler made stay tracked in the shared `DbContext`, and the next save in that scope writes them. An orchestrator must therefore return the child's failure. If it needs to recover from a failed step and carry on, make the orchestrator and that step `ITransactedStateCommand`s, so the step rolls back to its savepoint.
+Outside a transaction, a failed child `IStateCommand` is not rolled back. The state decorator skips its save, but the changes its handler made stay tracked in the shared `DbContext`, and the next save in that scope writes them. An orchestrator that is not transacted must therefore return the child's failure too.
 
 The example tests in [`OnboardCustomerPipelineTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/OnboardCustomerPipelineTests.cs) prove this on SQLite. In `HandleAsync_WhenAllStepsSucceed_CommitsOneTransactionAndThenSendsEmail`, onboarding calls `SaveChangesAsync` twice, but only one transaction starts and commits. In `HandleAsync_WhenPlanDoesNotExist_RollsBackTheSavedCustomer`, the child command sends `INSERT INTO "Customers"`, and after the rollback the table is empty.
 
@@ -86,7 +84,7 @@ Because the strategy replays the whole operation, the handler of an `ITransacted
 
 To use a different data store, or change the EF Core behavior, implement `ITransactionUnit` yourself (it extends `IStateUnit`, so one class covers both), using [`DbContextUnit.cs`](../../DannyGoodacre.Cqrs.EntityFrameworkCore/DbContextUnit.cs) as the reference. Your implementation must:
 
-1. Run the operation inside an already open transaction rather than start a second one, and on a failure result or an exception undo only that operation's changes, for example with a savepoint.
+1. Run the operation inside an already open transaction rather than start a second one.
 2. Otherwise start a transaction, inside the store's execution strategy if it has one.
 3. Commit on a success result and roll back on a failure result.
 4. On an exception, not commit, clear tracked changes, and rethrow.

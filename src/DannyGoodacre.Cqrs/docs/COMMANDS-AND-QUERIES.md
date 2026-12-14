@@ -155,7 +155,7 @@ public sealed class GetCustomerQueryHandler(ICustomerRepository customerReposito
 
 ## ITransactedStateCommand
 
-`ITransactedStateCommand` marks a command that runs inside one explicit database transaction. Use it for a workflow that calls child commands and queries: if the command returns a failure, every step's changes roll back. The transaction decorator runs the handler and then `SaveChangesAsync` inside `ITransactionUnit.ExecuteInTransactionAsync`, which commits on success and rolls back on failure. After the commit it runs the deferred hooks of child commands, then its own.
+`ITransactedStateCommand` marks a command that runs inside one explicit database transaction. Use it for a workflow that calls child commands and queries: the command succeeds or fails as a whole, and if one step fails, every step's changes roll back. The transaction decorator runs the handler and then `SaveChangesAsync` inside `ITransactionUnit.ExecuteInTransactionAsync`, which commits on success and rolls back on failure. After the commit it runs the deferred hooks of child commands, then its own.
 
 Child state commands save inside the outer transaction rather than opening their own; [Nested transactions](PERSISTENCE.md#nested-transactions) explains how.
 
@@ -221,4 +221,4 @@ The handler returns the first failure it receives. How depends on the result typ
 
 In the onboarding handler, a duplicate email reaches the caller as the child's `Conflict<Guid>`, and a missing plan as `NotFound<Guid>`. Either way the transaction decorator sees the failure and rolls back, without the handler knowing about the transaction.
 
-Return a failed `IStateCommand` child's result rather than continue. Its changes stay tracked in the shared `DbContext`, and the next save in that scope, by the orchestrator or another child, writes them. To recover from a failed step and carry on, make the orchestrator and that step `ITransactedStateCommand`s: a failed child `ITransactedStateCommand` rolls back to a savepoint and discards its own changes. See [Nested transactions](PERSISTENCE.md#nested-transactions).
+Do not handle a child's failure and carry on. Inside a transacted command, a failed child state command or transacted command means nothing is committed: the outermost command rolls back and returns `InternalError` instead of the parent's result. To recover from a step that may fail and carry on, run that step outside the transaction. Outside a transaction, a failed child `IStateCommand`'s changes stay tracked in the shared `DbContext`, and the next save in that scope writes them, so return its failure there too. See [Nested transactions](PERSISTENCE.md#nested-transactions).
