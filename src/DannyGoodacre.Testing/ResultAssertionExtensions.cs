@@ -1,5 +1,6 @@
 using DannyGoodacre.Results;
 using Xunit;
+using Xunit.Sdk;
 
 namespace DannyGoodacre.Testing;
 
@@ -15,7 +16,10 @@ public static class ResultAssertionExtensions
         /// </summary>
         public void ShouldBeSuccess()
         {
-            Assert.True(result.IsSuccess, $"Expected Success, but got '{result.GetType().Name}'.");
+            if (result is not { IsSuccess: true })
+            {
+                throw Mismatch("Success", result);
+            }
         }
 
         /// <summary>
@@ -23,7 +27,7 @@ public static class ResultAssertionExtensions
         /// </summary>
         public void ShouldBeCanceled()
         {
-            Assert.IsType<Canceled>(result, exactMatch: false);
+            Expect<Canceled>(result);
         }
 
         /// <summary>
@@ -33,7 +37,7 @@ public static class ResultAssertionExtensions
         /// <returns>The conflict message.</returns>
         public string ShouldBeConflict()
         {
-            var conflict = Assert.IsType<Conflict>(result, exactMatch: false);
+            var conflict = Expect<Conflict>(result);
 
             return conflict.Message;
         }
@@ -57,7 +61,7 @@ public static class ResultAssertionExtensions
         /// <returns>The domain error message.</returns>
         public string ShouldBeDomainError()
         {
-            var domainError = Assert.IsType<DomainError>(result, exactMatch: false);
+            var domainError = Expect<DomainError>(result);
 
             return domainError.Message;
         }
@@ -81,7 +85,7 @@ public static class ResultAssertionExtensions
         /// <returns>The internal error details.</returns>
         public Error ShouldBeInternalError()
         {
-            var internalError = Assert.IsType<InternalError>(result, exactMatch: false);
+            var internalError = Expect<InternalError>(result);
 
             return internalError.Error;
         }
@@ -95,7 +99,7 @@ public static class ResultAssertionExtensions
         {
             Error actualError = result.ShouldBeInternalError();
 
-            Assert.Equal(expectedError, actualError);
+            actualError.ShouldMatch(expectedError);
         }
 
         /// <summary>
@@ -107,7 +111,7 @@ public static class ResultAssertionExtensions
         {
             Error actualError = result.ShouldBeInternalError();
 
-            Assert.Equal(expectedException, actualError.Exception);
+            Assert.Same(expectedException, actualError.Exception);
         }
 
         /// <summary>
@@ -117,7 +121,7 @@ public static class ResultAssertionExtensions
         /// <returns>The validation state containing validation errors.</returns>
         public ValidationState ShouldBeInvalid()
         {
-            var invalid = Assert.IsType<Invalid>(result, exactMatch: false);
+            var invalid = Expect<Invalid>(result);
 
             return invalid.ValidationState;
         }
@@ -139,7 +143,7 @@ public static class ResultAssertionExtensions
         /// </summary>
         public void ShouldBeNotFound()
         {
-            Assert.IsType<NotFound>(result, exactMatch: false);
+            Expect<NotFound>(result);
         }
     }
 
@@ -152,9 +156,7 @@ public static class ResultAssertionExtensions
         public T ShouldBeSuccess()
         {
             // A Success<Dog> held as an IResult<Animal> is not a Success<Animal>, but it is an ISuccessValue<Animal>.
-            var success = Assert.IsType<ISuccessValue<T>>(result, exactMatch: false);
-
-            return success.Value;
+            return result is ISuccessValue<T> success ? success.Value : throw Mismatch("Success", result);
         }
 
         /// <summary>
@@ -169,4 +171,21 @@ public static class ResultAssertionExtensions
             Assert.Equal(expectedValue, actualValue);
         }
     }
+
+    private static TOutcome Expect<TOutcome>(IResult? result)
+        where TOutcome : IResult
+        => result is TOutcome outcome ? outcome : throw Mismatch(typeof(TOutcome).Name, result);
+
+    private static FailException Mismatch(string expected, IResult? actual)
+        => FailException.ForFailure($"Expected {expected}, but got {Describe(actual)}");
+
+    private static string Describe(IResult? result) => result switch
+    {
+        null => "null",
+        Invalid { ValidationState.HasErrors: true } invalid
+            => $"Invalid: {string.Join("; ", invalid.ValidationState.Errors.Select(kvp => $"{kvp.Key} {ValidationStateAssertionExtensions.Format(kvp.Value)}"))}",
+        InternalError { Error.Exception: { } exception } internalError
+            => $"{internalError} ({exception.GetType().Name}: {exception.Message})",
+        _ => $"{result}",
+    };
 }

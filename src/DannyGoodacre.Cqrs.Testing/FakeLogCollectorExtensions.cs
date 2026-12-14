@@ -24,7 +24,7 @@ public static class FakeLogCollectorExtensions
             Assert.True(
                 record is not null,
                 $"Expected a log entry with EventId {eventId} and Level '{level}', but none was found. " +
-                $"Actual logs ({snapshot.Count}): {string.Join("; ", snapshot.Select(s => $"[{s.Level}] {s.Message}"))}");
+                $"Actual logs ({snapshot.Count}): {string.Join("; ", snapshot.Select(s => $"[{s.Id.Id} {s.Level}] {s.Message}"))}");
 
             return record;
         }
