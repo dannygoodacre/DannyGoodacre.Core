@@ -28,18 +28,32 @@ public interface ISuccessResult : IResult;
 /// <summary>
 /// Represents a successful operation without a return payload.
 /// </summary>
-public sealed record Success : ISuccessResult;
+public sealed record Success : ISuccessResult
+{
+    /// <inheritdoc/>
+    public override string ToString() => "Success";
+}
 
 /// <summary>
 /// Represents an operation that was canceled before it completed.
 /// </summary>
-public record Canceled : IResult;
+public record Canceled : IResult
+{
+    /// <inheritdoc/>
+    /// <remarks>Sealed, so that <see cref="Canceled{T}"/> uses the same format.</remarks>
+    public sealed override string ToString() => "Canceled";
+}
 
 /// <summary>
 /// Represents an operation that the current state prevents, for example a duplicate key or a stale version.
 /// </summary>
 /// <param name="Message">A description of the conflict.</param>
-public record Conflict(string Message) : IResult;
+public record Conflict(string Message) : IResult
+{
+    /// <inheritdoc/>
+    /// <remarks>Sealed, so that <see cref="Conflict{T}"/> uses the same format.</remarks>
+    public sealed override string ToString() => $"Conflict: {Message}";
+}
 
 /// <summary>
 /// Represents an operation that a business rule stopped.
@@ -71,12 +85,28 @@ public record InternalError(Error Error) : IResult
 /// The result holds <paramref name="ValidationState"/> itself, not a copy. Do not change the state after creating
 /// the result.
 /// </remarks>
-public record Invalid(ValidationState ValidationState) : IResult;
+public record Invalid(ValidationState ValidationState) : IResult
+{
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Sealed, so that <see cref="Invalid{T}"/> uses the same format. Prints each error on one line as
+    /// <c>Property: message</c>, separated by <c>"; "</c>.
+    /// </remarks>
+    public sealed override string ToString()
+        => ValidationState.HasErrors
+            ? $"Invalid: {string.Join("; ", ValidationState.Errors.SelectMany(kvp => kvp.Value.Select(error => $"{kvp.Key}: {error.Message}")))}"
+            : "Invalid";
+}
 
 /// <summary>
 /// Represents an operation whose requested data does not exist.
 /// </summary>
-public record NotFound : IResult;
+public record NotFound : IResult
+{
+    /// <inheritdoc/>
+    /// <remarks>Sealed, so that <see cref="NotFound{T}"/> uses the same format.</remarks>
+    public sealed override string ToString() => "NotFound";
+}
 
 /// <summary>
 /// Provides static factory methods for creating <see cref="IResult"/> instances.

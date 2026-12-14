@@ -11,7 +11,11 @@ public interface IResult<out T> : IResult;
 /// </summary>
 /// <typeparam name="T">The type of the value.</typeparam>
 /// <param name="Value">The value of the successful operation.</param>
-public sealed record Success<T>(T Value) : ISuccessResult, IResult<T>, ISuccessValue<T>;
+public sealed record Success<T>(T Value) : ISuccessResult, IResult<T>, ISuccessValue<T>
+{
+    /// <inheritdoc/>
+    public override string ToString() => $"Success: {Value}";
+}
 
 /// <summary>
 /// Matches a success whose value type is derived from <typeparamref name="T"/>, which <see cref="Success{T}"/> cannot
