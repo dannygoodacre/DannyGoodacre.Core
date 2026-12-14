@@ -2,7 +2,7 @@
 
 Tools for testing your own handlers, validators, and post-commit hooks through the real [DannyGoodacre.Cqrs](../DannyGoodacre.Cqrs/README.md) pipeline: a test host, a database-free transaction unit, and xUnit assertions for the pipeline's log events.
 
-In this example, `PlaceOrder` is an `ITransactedStateCommand`. Its handler uses an `IOrderRepository`, and a post-commit hook sends a confirmation through an `IEmailSender`; both are mocked with Moq.
+In this example, `PlaceOrder` is an `ITransactedStateCommand<Guid>`. Its handler uses an `IOrderRepository`, and a post-commit hook sends a confirmation through an `IEmailSender`; both are mocked with Moq.
 
 ```csharp
 [Fact]
