@@ -1,15 +1,18 @@
 using DannyGoodacre.Cqrs.Examples.Customers;
+using DannyGoodacre.Cqrs.Examples.Notifications;
 using DannyGoodacre.Cqrs.Examples.Onboarding;
 using DannyGoodacre.Cqrs.Examples.Persistence;
 using DannyGoodacre.Cqrs.Examples.Tests.Infrastructure;
+using DannyGoodacre.Cqrs.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace DannyGoodacre.Cqrs.Examples.Tests;
 
 public sealed class OnboardCustomerPipelineTests
 {
-    private static async Task<(int Customers, int Subscriptions)> CountRowsAsync(ExamplesTestHost host)
+    private static async Task<(int Customers, int Subscriptions)> CountRowsAsync(CqrsTestHost host)
     {
         await using AsyncServiceScope scope = host.CreateScope();
 
@@ -25,25 +28,22 @@ public sealed class OnboardCustomerPipelineTests
     public async Task HandleAsync_WhenAllStepsSucceed_CommitsOneTransactionAndThenSendsEmail()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+        var emailSender = new Mock<IEmailSender>(MockBehavior.Strict);
 
-        await using AsyncServiceScope scope = host.CreateScope();
-
-        var dbContext = scope.ServiceProvider.GetRequiredService<ExamplesDbContext>();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity, emailSender.Object);
 
         var command = new OnboardCustomerCommand("Jane Doe", "jane@example.com", "PREMIUM");
 
         bool? transactionOpenWhenHookRan = null;
 
-        host.EmailSender
+        emailSender
             .Setup(x => x.SendWelcomeEmailAsync("jane@example.com", "Jane Doe", It.IsAny<CancellationToken>()))
-            .Callback(() => transactionOpenWhenHookRan = dbContext.Database.CurrentTransaction is not null)
+            .Callback(() => transactionOpenWhenHookRan = databaseActivity.HasOpenTransaction)
             .Returns(Task.CompletedTask);
 
-        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<OnboardCustomerCommand, Guid>>();
-
         // Act
-        IResult<Guid> result = await handler.HandleAsync(command, TestContext.Current.CancellationToken);
+        IResult<Guid> result = await host.SendAsync(command, TestContext.Current.CancellationToken);
 
         // Assert
         Guid publicId = result.ShouldBeSuccess();
@@ -51,32 +51,28 @@ public sealed class OnboardCustomerPipelineTests
         Assert.Equal((1, 1), await CountRowsAsync(host));
 
         // The subscription links to the primary key that the database generated in step 1.
-        (int customerId, int subscriptionCustomerId) = await host.InScopeAsync(async services =>
+        await using (AsyncServiceScope scope = host.CreateScope())
         {
-            var db = services.GetRequiredService<ExamplesDbContext>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<ExamplesDbContext>();
 
-            Customer customer = await db.Customers.SingleAsync(c => c.PublicId == publicId, TestContext.Current.CancellationToken);
-            Subscription subscription = await db.Subscriptions.SingleAsync(TestContext.Current.CancellationToken);
+            Customer customer = await dbContext.Customers.SingleAsync(c => c.PublicId == publicId, TestContext.Current.CancellationToken);
+            Subscription subscription = await dbContext.Subscriptions.SingleAsync(TestContext.Current.CancellationToken);
 
-            return (customer.Id, subscription.CustomerId);
-        });
-
-        Assert.Equal(customerId, subscriptionCustomerId);
+            Assert.Equal(customer.Id, subscription.CustomerId);
+        }
 
         // The child state command saved inside the outer transaction. It did not start a second one.
-        Assert.Equal(1, host.DatabaseActivity.TransactionsStarted);
-        Assert.Equal(1, host.DatabaseActivity.TransactionsCommitted);
+        Assert.Equal(1, databaseActivity.TransactionsStarted);
+        Assert.Equal(1, databaseActivity.TransactionsCommitted);
 
         // The hook ran one time, after the commit.
-        host.EmailSender.Verify(
+        emailSender.Verify(
             x => x.SendWelcomeEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Once);
 
         Assert.False(transactionOpenWhenHookRan);
 
-        CustomerDetails details = (await host.InScopeAsync(services => services
-            .GetRequiredService<IQueryHandler<GetCustomerQuery, CustomerDetails>>()
-            .HandleAsync(new GetCustomerQuery(publicId), TestContext.Current.CancellationToken)))
+        CustomerDetails details = (await host.QueryAsync(new GetCustomerQuery(publicId), TestContext.Current.CancellationToken))
             .ShouldBeSuccess();
 
         Assert.Equal("PREMIUM", details.PlanCode);
@@ -86,27 +82,28 @@ public sealed class OnboardCustomerPipelineTests
     public async Task HandleAsync_WhenPlanDoesNotExist_RollsBackTheSavedCustomer()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+        var emailSender = new Mock<IEmailSender>(MockBehavior.Strict);
+
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity, emailSender.Object);
 
         var command = new OnboardCustomerCommand("John Doe", "john@example.com", "GOLD");
 
         // Act
-        IResult<Guid> result = await host.InScopeAsync(services => services
-            .GetRequiredService<ICommandHandler<OnboardCustomerCommand, Guid>>()
-            .HandleAsync(command, TestContext.Current.CancellationToken));
+        IResult<Guid> result = await host.SendAsync(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeNotFound();
 
         // Step 1 wrote the customer to the database inside the transaction...
-        Assert.Contains(host.DatabaseActivity.Commands, sql => sql.Contains("INSERT INTO \"Customers\""));
+        Assert.Contains(databaseActivity.Commands, sql => sql.Contains("INSERT INTO \"Customers\""));
 
         // ...and the rollback removed it.
-        Assert.Equal(1, host.DatabaseActivity.TransactionsRolledBack);
-        Assert.Equal(0, host.DatabaseActivity.TransactionsCommitted);
+        Assert.Equal(1, databaseActivity.TransactionsRolledBack);
+        Assert.Equal(0, databaseActivity.TransactionsCommitted);
         Assert.Equal((0, 0), await CountRowsAsync(host));
 
-        host.EmailSender.Verify(
+        emailSender.Verify(
             x => x.SendWelcomeEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -115,25 +112,23 @@ public sealed class OnboardCustomerPipelineTests
     public async Task HandleAsync_WhenEmailIsInUse_ReturnsConflictFromTheChildCommand()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var emailSender = new Mock<IEmailSender>(MockBehavior.Strict);
 
-        await host.InScopeAsync(services => services
-            .GetRequiredService<ICommandHandler<RegisterCustomerCommand, Guid>>()
-            .HandleAsync(new RegisterCustomerCommand("Jane Doe", "jane@example.com"), TestContext.Current.CancellationToken));
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(emailSender: emailSender.Object);
+
+        await host.SendAsync(new RegisterCustomerCommand("Jane Doe", "jane@example.com"), TestContext.Current.CancellationToken);
 
         var command = new OnboardCustomerCommand("Jane Smith", "jane@example.com", "BASIC");
 
         // Act
-        IResult<Guid> result = await host.InScopeAsync(services => services
-            .GetRequiredService<ICommandHandler<OnboardCustomerCommand, Guid>>()
-            .HandleAsync(command, TestContext.Current.CancellationToken));
+        IResult<Guid> result = await host.SendAsync(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeConflict("A customer with this email address already exists.");
 
         Assert.Equal((1, 0), await CountRowsAsync(host));
 
-        host.EmailSender.Verify(
+        emailSender.Verify(
             x => x.SendWelcomeEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -142,14 +137,15 @@ public sealed class OnboardCustomerPipelineTests
     public async Task HandleAsync_WhenValidationFails_ShortCircuitsBeforeTheTransaction()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+        var emailSender = new Mock<IEmailSender>(MockBehavior.Strict);
+
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity, emailSender.Object);
 
         var command = new OnboardCustomerCommand("", "not-an-email", "");
 
         // Act
-        IResult<Guid> result = await host.InScopeAsync(services => services
-            .GetRequiredService<ICommandHandler<OnboardCustomerCommand, Guid>>()
-            .HandleAsync(command, TestContext.Current.CancellationToken));
+        IResult<Guid> result = await host.SendAsync(command, TestContext.Current.CancellationToken);
 
         // Assert
         ValidationState validationState = result.ShouldBeInvalid();
@@ -159,10 +155,12 @@ public sealed class OnboardCustomerPipelineTests
         validationState.ShouldHaveErrorCode(nameof(OnboardCustomerCommand.Email), "InvalidFormat");
         validationState.ShouldHaveErrorCode(nameof(OnboardCustomerCommand.PlanCode), "Required");
 
-        Assert.Equal(0, host.DatabaseActivity.TransactionsStarted);
-        Assert.Empty(host.DatabaseActivity.Commands);
+        host.LogCollector.ShouldHaveLogged(CqrsLogEvent.RequestValidationFailed, LogLevel.Warning);
 
-        host.EmailSender.Verify(
+        Assert.Equal(0, databaseActivity.TransactionsStarted);
+        Assert.Empty(databaseActivity.Commands);
+
+        emailSender.Verify(
             x => x.SendWelcomeEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -173,29 +171,28 @@ public sealed class OnboardCustomerPipelineTests
     public async Task HandleAsync_WhenChildCommandHasHook_RunsItOnlyAfterTheOuterCommit(string planCode, bool expectHook)
     {
         // Arrange
+        var databaseActivity = new DatabaseActivity();
+        var emailSender = new Mock<IEmailSender>(MockBehavior.Strict);
         var childHookMock = new Mock<IPostCommitHook<RegisterCustomerCommand, Guid>>(MockBehavior.Strict);
 
-        await using var host = await ExamplesTestHost.CreateAsync(services => services.AddSingleton(childHookMock.Object));
-
-        await using AsyncServiceScope scope = host.CreateScope();
-
-        var dbContext = scope.ServiceProvider.GetRequiredService<ExamplesDbContext>();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(
+            databaseActivity,
+            emailSender.Object,
+            services => services.AddSingleton(childHookMock.Object));
 
         bool? transactionOpenWhenChildHookRan = null;
 
         childHookMock
             .Setup(x => x.AfterCommitAsync(It.IsAny<RegisterCustomerCommand>(), It.IsAny<IResult<Guid>>(), It.IsAny<CancellationToken>()))
-            .Callback(() => transactionOpenWhenChildHookRan = dbContext.Database.CurrentTransaction is not null)
+            .Callback(() => transactionOpenWhenChildHookRan = databaseActivity.HasOpenTransaction)
             .Returns(Task.CompletedTask);
 
-        host.EmailSender
+        emailSender
             .Setup(x => x.SendWelcomeEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<OnboardCustomerCommand, Guid>>();
-
         // Act
-        IResult<Guid> result = await handler.HandleAsync(
+        IResult<Guid> result = await host.SendAsync(
             new OnboardCustomerCommand("Jane Doe", "jane@example.com", planCode),
             TestContext.Current.CancellationToken);
 

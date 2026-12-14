@@ -1,6 +1,6 @@
 # Examples
 
-The example project is a customer onboarding workflow that uses DannyGoodacre.Cqrs with EF Core and an in-memory SQLite database. Its test project sends each request through the full pipeline to that database. The other documents quote this project and name the source file of each quote.
+The example project is a customer onboarding workflow that uses DannyGoodacre.Cqrs with EF Core and an in-memory SQLite database. Its test project sends each request through the full pipeline with `CqrsTestHost`, to that database or to mocked repositories. The other documents quote this project and name the source file of each quote.
 
 | Project | Path |
 | --- | --- |
@@ -159,11 +159,13 @@ sequenceDiagram
 | [`Plans/ListPlans.cs`](../../DannyGoodacre.Cqrs.Examples/Plans/ListPlans.cs) | The plan list validator and handler. |
 | [`Auditing/AuditHook.cs`](../../DannyGoodacre.Cqrs.Examples/Auditing/AuditHook.cs) | The abstract generic base hook and a closed hook for each command. |
 | [`Notifications/EmailSender.cs`](../../DannyGoodacre.Cqrs.Examples/Notifications/EmailSender.cs) | `IEmailSender` and a stub that writes a log entry. |
-| [`Infrastructure/ExamplesTestHost.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/Infrastructure/ExamplesTestHost.cs) | Test host: the application with a private SQLite database per test. |
+| [`Infrastructure/ExamplesTestHost.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/Infrastructure/ExamplesTestHost.cs) | Builds a `CqrsTestHost` of the application with a private SQLite database per test. |
 | [`Infrastructure/DatabaseActivity.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/Infrastructure/DatabaseActivity.cs) | Test interceptor that records SQL commands and transactions. |
 | [`RegisterCustomerPipelineTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/RegisterCustomerPipelineTests.cs) | State command tests. |
 | [`GetCustomerPipelineTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/GetCustomerPipelineTests.cs) | Query tests. |
 | [`OnboardCustomerPipelineTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/OnboardCustomerPipelineTests.cs) | Transacted command tests: commit, rollback, hook timing, and validation. |
+| [`RegisterCustomerFakeUnitTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/RegisterCustomerFakeUnitTests.cs) | State command tests with mocked repositories and `FakeTransactionUnit`: the save count, and a failed save. |
+| [`OnboardCustomerFakeUnitTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/OnboardCustomerFakeUnitTests.cs) | Transacted command tests with mocked repositories and `FakeTransactionUnit`: commit and rollback counts, and the hook. |
 | [`ListingPipelineTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/ListingPipelineTests.cs) | Paged and search query tests: the derived handlers, and which open generic validators apply. |
 | [`OpenGenericRegistrationTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/OpenGenericRegistrationTests.cs) | Which generic types are registered, and the startup error for each type in `InvalidOpenGenericTypes.cs`. |
 | [`InvalidOpenGenericTypes.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/InvalidOpenGenericTypes.cs) | Generic types that `AddCqrsHandlers` cannot register. |

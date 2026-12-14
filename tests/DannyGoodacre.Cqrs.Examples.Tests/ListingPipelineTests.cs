@@ -3,54 +3,50 @@ using DannyGoodacre.Cqrs.Examples.Listing;
 using DannyGoodacre.Cqrs.Examples.Persistence;
 using DannyGoodacre.Cqrs.Examples.Plans;
 using DannyGoodacre.Cqrs.Examples.Tests.Infrastructure;
+using DannyGoodacre.Cqrs.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DannyGoodacre.Cqrs.Examples.Tests;
 
 public sealed class ListingPipelineTests
 {
-    private static Task<IResult<IReadOnlyList<TItem>>> SendAsync<TQuery, TItem>(ExamplesTestHost host, TQuery query)
-        where TQuery : IQuery<IReadOnlyList<TItem>>
-        => host.InScopeAsync(services => services
-            .GetRequiredService<IQueryHandler<TQuery, IReadOnlyList<TItem>>>()
-            .HandleAsync(query, TestContext.Current.CancellationToken));
+    private static Task<IResult<IReadOnlyList<PlanDetails>>> ListPlansAsync(CqrsTestHost host, int page, int pageSize)
+        => host.QueryAsync(new ListQuery<PlanDetails>(page, pageSize), TestContext.Current.CancellationToken);
 
-    private static Task<IResult<IReadOnlyList<PlanDetails>>> ListPlansAsync(ExamplesTestHost host, int page, int pageSize)
-        => SendAsync<ListQuery<PlanDetails>, PlanDetails>(host, new ListQuery<PlanDetails>(page, pageSize));
-
-    private static Task<IResult<IReadOnlyList<CustomerDetails>>> ListCustomersAsync(ExamplesTestHost host, int page, int pageSize)
-        => SendAsync<ListQuery<CustomerDetails>, CustomerDetails>(host, new ListQuery<CustomerDetails>(page, pageSize));
+    private static Task<IResult<IReadOnlyList<CustomerDetails>>> ListCustomersAsync(CqrsTestHost host, int page, int pageSize)
+        => host.QueryAsync(new ListQuery<CustomerDetails>(page, pageSize), TestContext.Current.CancellationToken);
 
     private static Task<IResult<IReadOnlyList<CustomerDetails>>> SearchCustomersAsync(
-        ExamplesTestHost host,
+        CqrsTestHost host,
         string search,
         int page,
         int pageSize)
-        => SendAsync<SearchCustomersQuery, CustomerDetails>(host, new SearchCustomersQuery(search, page, pageSize));
+        => host.QueryAsync(new SearchCustomersQuery(search, page, pageSize), TestContext.Current.CancellationToken);
 
-    private static Task<int> AddCustomersAsync(ExamplesTestHost host, params string[] names)
-        => host.InScopeAsync(services =>
+    private static async Task AddCustomersAsync(CqrsTestHost host, params string[] names)
+    {
+        await using AsyncServiceScope scope = host.CreateScope();
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<ExamplesDbContext>();
+
+        foreach (string name in names)
         {
-            var dbContext = services.GetRequiredService<ExamplesDbContext>();
-
-            foreach (string name in names)
+            dbContext.Customers.Add(new Customer
             {
-                dbContext.Customers.Add(new Customer
-                {
-                    PublicId = Guid.NewGuid(),
-                    Name = name,
-                    Email = $"{name.Replace(' ', '.').ToLowerInvariant()}@example.com"
-                });
-            }
+                PublicId = Guid.NewGuid(),
+                Name = name,
+                Email = $"{name.Replace(' ', '.').ToLowerInvariant()}@example.com"
+            });
+        }
 
-            return dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        });
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
 
     [Fact]
     public async Task HandleAsync_WhenListingPlans_ReturnsThePageFromTheHandlerDerivedFromTheAbstractBase()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         // Act
         IResult<IReadOnlyList<PlanDetails>> result = await ListPlansAsync(host, page: 2, pageSize: 1);
@@ -65,7 +61,7 @@ public sealed class ListingPipelineTests
     public async Task HandleAsync_WhenListingCustomers_ReturnsThePageFromTheHandlerDerivedFromTheAbstractBase()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         await AddCustomersAsync(host, "Ann Lee", "Jane Doe", "John Doe");
 
@@ -88,7 +84,9 @@ public sealed class ListingPipelineTests
         string invalidProperty)
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity);
 
         // Act
         IResult<IReadOnlyList<PlanDetails>> result = await ListPlansAsync(host, page, pageSize);
@@ -97,14 +95,16 @@ public sealed class ListingPipelineTests
         ValidationState validationState = result.ShouldBeInvalid();
 
         Assert.Equal([invalidProperty], validationState.Errors.Keys);
-        Assert.Empty(host.DatabaseActivity.Commands);
+        Assert.Empty(databaseActivity.Commands);
     }
 
     [Fact]
     public async Task HandleAsync_WhenPlanPageIsLargerThanThePlanListAllows_ValidatorDerivedFromTheAbstractListValidatorRejectsIt()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity);
 
         // Act
         IResult<IReadOnlyList<PlanDetails>> result = await ListPlansAsync(host, page: 1, pageSize: 11);
@@ -118,14 +118,14 @@ public sealed class ListingPipelineTests
                 "This list returns at most 10 items per page.",
                 "OutOfRange",
                 new Dictionary<string, string> { ["Max"] = "10" }));
-        Assert.Empty(host.DatabaseActivity.Commands);
+        Assert.Empty(databaseActivity.Commands);
     }
 
     [Fact]
     public async Task HandleAsync_WhenCustomerPageIsLargerThanThePlanListAllows_UsesTheCustomerListLimitInstead()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         // Act
         IResult<IReadOnlyList<CustomerDetails>> result = await ListCustomersAsync(host, page: 1, pageSize: 11);
@@ -138,7 +138,7 @@ public sealed class ListingPipelineTests
     public async Task HandleAsync_WhenSearchPagingIsInvalid_TheSameOpenGenericValidatorRejectsIt()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         // Act
         IResult<IReadOnlyList<CustomerDetails>> result = await SearchCustomersAsync(host, "Jane", page: 0, pageSize: 10);
@@ -153,7 +153,9 @@ public sealed class ListingPipelineTests
     public async Task HandleAsync_WhenSearchPageIsPastTheLimit_ValidatorWithSeveralConstraintsRejectsIt()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity);
 
         // Act
         IResult<IReadOnlyList<CustomerDetails>> result = await SearchCustomersAsync(
@@ -163,14 +165,14 @@ public sealed class ListingPipelineTests
         ValidationState validationState = result.ShouldBeInvalid();
 
         Assert.Equal([nameof(IPagedRequest.Page)], validationState.Errors.Keys);
-        Assert.Empty(host.DatabaseActivity.Commands);
+        Assert.Empty(databaseActivity.Commands);
     }
 
     [Fact]
     public async Task HandleAsync_WhenListPageIsPastTheSearchLimit_ValidatorWithSeveralConstraintsDoesNotApply()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         // Act
         IResult<IReadOnlyList<PlanDetails>> result = await ListPlansAsync(
@@ -184,7 +186,7 @@ public sealed class ListingPipelineTests
     public async Task HandleAsync_WhenSearchIsTooShort_ValidatorDerivedFromTheAbstractBaseRejectsIt()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         // Act
         IResult<IReadOnlyList<CustomerDetails>> result = await SearchCustomersAsync(host, " J ", page: 1, pageSize: 10);
@@ -199,7 +201,7 @@ public sealed class ListingPipelineTests
     public async Task HandleAsync_WhenSearchIsValid_ReturnsMatchingCustomers()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         await AddCustomersAsync(host, "Ann Lee", "Jane Doe", "Jane Smith");
 

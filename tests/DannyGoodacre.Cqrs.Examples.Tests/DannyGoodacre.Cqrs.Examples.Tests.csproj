@@ -23,6 +23,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\src\DannyGoodacre.Cqrs.Examples\DannyGoodacre.Cqrs.Examples.csproj" />
+      <ProjectReference Include="..\..\src\DannyGoodacre.Cqrs.Testing\DannyGoodacre.Cqrs.Testing.csproj" />
       <ProjectReference Include="..\..\src\DannyGoodacre.Results\DannyGoodacre.Results.csproj" />
       <ProjectReference Include="..\..\src\DannyGoodacre.Testing\DannyGoodacre.Testing.csproj" />
     </ItemGroup>

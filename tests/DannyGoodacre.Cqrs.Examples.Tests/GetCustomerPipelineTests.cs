@@ -1,28 +1,24 @@
 using DannyGoodacre.Cqrs.Examples.Customers;
 using DannyGoodacre.Cqrs.Examples.Persistence;
 using DannyGoodacre.Cqrs.Examples.Tests.Infrastructure;
+using DannyGoodacre.Cqrs.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DannyGoodacre.Cqrs.Examples.Tests;
 
 public sealed class GetCustomerPipelineTests
 {
-    private static Task<IResult<CustomerDetails>> SendAsync(ExamplesTestHost host, GetCustomerQuery query)
-        => host.InScopeAsync(services => services
-            .GetRequiredService<IQueryHandler<GetCustomerQuery, CustomerDetails>>()
-            .HandleAsync(query, TestContext.Current.CancellationToken));
-
     [Fact]
     public async Task HandleAsync_WhenCustomerExists_ReturnsDetailsWithPlan()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         var customer = new Customer { PublicId = Guid.NewGuid(), Name = "Jane Doe", Email = "jane@example.com" };
 
-        await host.InScopeAsync(async services =>
+        await using (AsyncServiceScope scope = host.CreateScope())
         {
-            var dbContext = services.GetRequiredService<ExamplesDbContext>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<ExamplesDbContext>();
 
             // Save the customer first, so the database generates customer.Id for the subscription.
             dbContext.Customers.Add(customer);
@@ -36,11 +32,11 @@ public sealed class GetCustomerPipelineTests
                 StartedOn = new DateOnly(2026, 1, 1)
             });
 
-            return await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        });
+            await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
 
         // Act
-        IResult<CustomerDetails> result = await SendAsync(host, new GetCustomerQuery(customer.PublicId));
+        IResult<CustomerDetails> result = await host.QueryAsync(new GetCustomerQuery(customer.PublicId), TestContext.Current.CancellationToken);
 
         // Assert
         CustomerDetails details = result.ShouldBeSuccess();
@@ -52,10 +48,10 @@ public sealed class GetCustomerPipelineTests
     public async Task HandleAsync_WhenCustomerDoesNotExist_ReturnsNotFound()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         // Act
-        IResult<CustomerDetails> result = await SendAsync(host, new GetCustomerQuery(Guid.NewGuid()));
+        IResult<CustomerDetails> result = await host.QueryAsync(new GetCustomerQuery(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeNotFound();
@@ -65,15 +61,17 @@ public sealed class GetCustomerPipelineTests
     public async Task HandleAsync_WhenPublicIdIsEmpty_ShortCircuitsBeforeTheDatabase()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity);
 
         // Act
-        IResult<CustomerDetails> result = await SendAsync(host, new GetCustomerQuery(Guid.Empty));
+        IResult<CustomerDetails> result = await host.QueryAsync(new GetCustomerQuery(Guid.Empty), TestContext.Current.CancellationToken);
 
         // Assert
         ValidationState validationState = result.ShouldBeInvalid();
 
         validationState.ShouldHaveErrorCode(nameof(GetCustomerQuery.PublicId), "Required");
-        Assert.Empty(host.DatabaseActivity.Commands);
+        Assert.Empty(databaseActivity.Commands);
     }
 }
