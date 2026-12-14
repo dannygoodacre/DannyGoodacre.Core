@@ -2,7 +2,7 @@ namespace DannyGoodacre.Cqrs.Tests;
 
 public sealed class TestContextMockBehaviorTests
 {
-    public sealed class Command : ICommand;
+    public sealed class Command : ICommand<string>;
 
     public sealed class Query : IQuery<string>;
 

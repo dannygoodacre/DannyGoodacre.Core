@@ -16,9 +16,10 @@
 // A handler, validator, or hook that an earlier call registered is not registered again.
 //
 // Type.GetInterfaces includes inherited interfaces, so a class derived from a concrete handler, validator, or hook is
-// one too. Each request must have exactly one handler, so a second handler for the same handler interface throws,
-// whatever the reason. Several validators and hooks per request are allowed, but one derived from another concrete
-// one of the same interface throws, because the base would also run on its own.
+// one too. Each request must have exactly one handler, so a second handler for the same request type throws, whatever
+// the reason or the handler interface: a void and a value handler of one command would be two pipelines. Several
+// validators and hooks per request are allowed, but one derived from another concrete one of the same interface throws,
+// because the base would also run on its own.
 //
 // An open generic validator V<T> : IValidator<T> is registered as an open generic, so the container closes it per
 // request and leaves it out for a request that does not meet its constraints. Any other open generic validator, and
@@ -55,7 +56,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="InvalidOperationException">
     /// A type implements both <see cref="IQuery{TResult}"/> and a state command marker; a non-abstract open generic
     /// type is a handler, a post-commit hook, or a validator whose only type parameter is not the request type; a
-    /// handler interface has more than one implementation, in this call or with an earlier one; a validator or
+    /// request has more than one handler, of any handler interface, in this call or with an earlier one; a validator or
     /// post-commit hook derives from a non-abstract one of the same interface; a post-commit hook targets a command
     /// that is not a state command; or a post-commit hook has no registered handler with a matching signature.
     /// </exception>
@@ -228,15 +229,16 @@ public static class ServiceCollectionExtensions
             var duplicates = services.RegisteredHandlers()
                 .Concat(handlers)
                 .Distinct()
-                .GroupBy(r => r.Service)
+                .GroupBy(r => r.Service.GetGenericArguments()[0])
                 .Where(g => g.Count() > 1 && g.Any(handlers.Contains))
                 .Select(g =>
                 {
-                    Type[] implementations = [.. g.Select(r => r.Implementation)];
+                    Type[] implementations = [.. g.Select(r => r.Implementation).Distinct()];
 
-                    var names = implementations.Select(i => DescribeWithBase(i, implementations));
+                    var names = g.Select(r =>
+                        $"{DescribeWithBase(r.Implementation, implementations)} ({TypeNameFormatter.Format(r.Service)})");
 
-                    return $"{TypeNameFormatter.Format(g.Key)} ({string.Join(", ", names)})";
+                    return $"{TypeNameFormatter.Format(g.Key)}: {string.Join(", ", names)}";
                 })
                 .ToList();
 

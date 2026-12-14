@@ -9,8 +9,8 @@ public sealed class DuplicateRegistrationTests
     // The example application does not scan this test assembly, so the types in DuplicateRegistrationTypes.cs
     // cannot break it.
     [Theory]
-    [InlineData("IQueryHandler<GetPlanQuery, PlanDetails> (GetPlanQueryHandler, CachedGetPlanQueryHandler)")]
-    [InlineData("ICommandHandler<ArchivePlanCommand> (ArchivePlanCommandHandler, AuditedArchivePlanCommandHandler : ArchivePlanCommandHandler)")]
+    [InlineData("GetPlanQuery: GetPlanQueryHandler (IQueryHandler<GetPlanQuery, PlanDetails>), CachedGetPlanQueryHandler (IQueryHandler<GetPlanQuery, PlanDetails>)")]
+    [InlineData("ArchivePlanCommand: ArchivePlanCommandHandler (ICommandHandler<ArchivePlanCommand>), AuditedArchivePlanCommandHandler : ArchivePlanCommandHandler (ICommandHandler<ArchivePlanCommand>)")]
     [InlineData("StrictArchivePlanCommandValidator : ArchivePlanCommandValidator (IValidator<ArchivePlanCommand>)")]
     [InlineData("PlanArchivedAndOwnerNotifiedHook : PlanArchivedHook (IPostCommitHook<ArchivePlanCommand>)")]
     public void AddCqrsHandlers_WhenScanningDuplicateRegistrations_ThrowsNamingThem(string expected)

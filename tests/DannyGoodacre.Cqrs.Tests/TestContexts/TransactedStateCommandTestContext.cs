@@ -41,7 +41,7 @@ internal class TransactedStateCommandTestContext<TCommand>(MockBehavior mockBeha
 
 internal class TransactedStateCommandTestContext<TCommand, TResult>(MockBehavior mockBehavior = MockBehavior.Default)
     : StateCommandTestContextCore<TCommand, ICommandHandler<TCommand, TResult>, ITransactionUnit>(mockBehavior)
-    where TCommand : class, ICommand
+    where TCommand : class, ICommand<TResult>
     where TResult : notnull
 {
     public Mock<IPostCommitHook<TCommand, TResult>> PostCommitHookMock { get; } = new(mockBehavior);

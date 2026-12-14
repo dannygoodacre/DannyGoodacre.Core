@@ -2,7 +2,7 @@ namespace DannyGoodacre.Cqrs.Tests;
 
 public sealed class CommandValidationDecoratorTests
 {
-    public sealed class Command : ICommand;
+    public sealed class Command : ICommand<Guid>;
 
     private readonly CommandValidationTestContext<Command, Guid> _context = new(MockBehavior.Strict);
 

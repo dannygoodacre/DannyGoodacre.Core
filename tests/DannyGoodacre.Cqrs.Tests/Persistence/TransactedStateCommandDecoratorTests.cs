@@ -2,9 +2,9 @@ namespace DannyGoodacre.Cqrs.Tests;
 
 public sealed class TransactedStateCommandDecoratorTests
 {
-    public sealed class Command : ICommand;
+    public sealed class Command : ICommand<Guid>;
 
-    public sealed class TransactedStateCommand : ITransactedStateCommand;
+    public sealed class TransactedStateCommand : ITransactedStateCommand, ICommand<Guid>;
 
     private readonly TransactedStateCommandTestContext<TransactedStateCommand, Guid> _transactedStateCommandContext = new(MockBehavior.Strict);
 

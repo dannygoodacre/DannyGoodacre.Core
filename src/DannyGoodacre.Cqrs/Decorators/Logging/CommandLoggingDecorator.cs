@@ -17,7 +17,7 @@ internal sealed class CommandLoggingDecorator<TCommand, TResponse>(
     ICommandHandler<TCommand, TResponse> inner,
     ILogger<TCommand> logger)
     : LoggingDecoratorBase<TCommand, TResponse>(logger), ICommandHandler<TCommand, TResponse>
-    where TCommand : ICommand
+    where TCommand : ICommand<TResponse>
     where TResponse : notnull
 {
     public Task<IResult<TResponse>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)

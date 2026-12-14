@@ -19,7 +19,7 @@ internal sealed class CommandValidationDecorator<TCommand, TResult>(
     ILogger<TCommand> logger,
     IEnumerable<IValidator<TCommand>> validators)
     : ValidationDecoratorBase<TCommand, TResult>(logger, validators), ICommandHandler<TCommand, TResult>
-    where TCommand : ICommand
+    where TCommand : ICommand<TResult>
     where TResult : notnull
 {
     public Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)

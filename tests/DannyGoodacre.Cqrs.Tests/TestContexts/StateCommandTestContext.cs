@@ -59,7 +59,7 @@ internal class StateCommandTestContext<TCommand>(MockBehavior mockBehavior = Moc
 
 internal class StateCommandTestContext<TCommand, TResult>(MockBehavior mockBehavior = MockBehavior.Default)
     : StateCommandTestContextCore<TCommand, ICommandHandler<TCommand, TResult>, IStateUnit>(mockBehavior)
-    where TCommand : class, ICommand
+    where TCommand : class, ICommand<TResult>
     where TResult : notnull
 {
     public Mock<IPostCommitHook<TCommand, TResult>> PostCommitHookMock { get; } = new(mockBehavior);

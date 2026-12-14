@@ -8,7 +8,7 @@ namespace DannyGoodacre.Cqrs.Examples.Onboarding;
 
 // A transacted state command. All steps run in one database transaction.
 // If a step fails, the transaction rolls back the changes from all steps.
-public sealed record OnboardCustomerCommand(string Name, string Email, string PlanCode) : ITransactedStateCommand;
+public sealed record OnboardCustomerCommand(string Name, string Email, string PlanCode) : ITransactedStateCommand, ICommand<Guid>;
 
 public sealed class OnboardCustomerCommandValidator(IValidator<RegisterCustomerCommand> customerValidator)
     : IValidator<OnboardCustomerCommand>
