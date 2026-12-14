@@ -2,11 +2,11 @@ namespace DannyGoodacre.Cqrs.Tests;
 
 public sealed class StateCommandDecoratorTests
 {
-    public sealed class Command : ICommand;
+    public sealed class Command : ICommand<Guid>;
 
-    public sealed class StateCommand : IStateCommand;
+    public sealed class StateCommand : IStateCommand<Guid>;
 
-    public sealed class TransactedStateCommand : ITransactedStateCommand;
+    public sealed class TransactedStateCommand : ITransactedStateCommand<Guid>;
 
     private readonly StateCommandTestContext<StateCommand, Guid> _stateCommandContext = new(MockBehavior.Strict);
 

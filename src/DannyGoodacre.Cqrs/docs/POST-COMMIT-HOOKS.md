@@ -37,7 +37,8 @@ A hook must be a closed type: `AddCqrsHandlers` throws for a non-abstract open g
 // checks need the command type: a hook must target a state command whose handler has a matching signature.
 // A non-abstract open generic hook would make AddCqrsHandlers throw at startup.
 public abstract class AuditHook<TCommand, TResult>(ILogger<TCommand> logger) : IPostCommitHook<TCommand, TResult>
-    where TCommand : ICommand
+    where TCommand : ICommand<TResult>
+    where TResult : notnull
 {
     public Task AfterCommitAsync(TCommand command, IResult<TResult> result, CancellationToken cancellationToken = default)
     {

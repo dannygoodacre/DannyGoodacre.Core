@@ -63,7 +63,7 @@ internal sealed class StateCommandDecorator<TCommand, TResult>(
     ILogger<TCommand> logger,
     PostCommitScope postCommitScope,
     IEnumerable<IPostCommitHook<TCommand, TResult>> postCommitHooks) : ICommandHandler<TCommand, TResult>
-    where TCommand : ICommand
+    where TCommand : ICommand<TResult>
     where TResult : notnull
 {
     private static readonly string CommandName = TypeNameFormatter.Format(typeof(TCommand));

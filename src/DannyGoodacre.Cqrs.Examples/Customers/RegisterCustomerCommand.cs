@@ -5,7 +5,7 @@ using DannyGoodacre.Results;
 namespace DannyGoodacre.Cqrs.Examples.Customers;
 
 // A state command. The pipeline calls SaveChangesAsync after the handler returns a success result.
-public sealed record RegisterCustomerCommand(string Name, string Email) : IStateCommand;
+public sealed record RegisterCustomerCommand(string Name, string Email) : IStateCommand<Guid>;
 
 public sealed class RegisterCustomerCommandValidator : IValidator<RegisterCustomerCommand>
 {

@@ -2,11 +2,11 @@
 
 public sealed class CommandLoggingDecoratorTests
 {
-    public sealed class TestCommand : ICommand;
+    public sealed class TestCommand : ICommand<string>;
 
     private sealed class CommandLoggingTestContext<TCommand, TResult>(MockBehavior mockBehavior = MockBehavior.Default)
         : TestContext<TCommand>
-        where TCommand : class, ICommand
+        where TCommand : class, ICommand<TResult>
         where TResult : notnull
     {
         public Mock<ICommandHandler<TCommand, TResult>> InnerMock { get; } = new(mockBehavior);

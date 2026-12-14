@@ -6,7 +6,7 @@ namespace DannyGoodacre.Cqrs;
 /// Defines post-commit side effect logic executed strictly after changes from a void <see cref="ICommand"/> have successfully persisted.
 /// </summary>
 /// <typeparam name="TCommand">The type of command that was executed.</typeparam>
-public interface IPostCommitHook<in TCommand>
+public interface IPostCommitHook<TCommand>
     where TCommand : ICommand
 {
     /// <summary>
@@ -19,12 +19,13 @@ public interface IPostCommitHook<in TCommand>
 }
 
 /// <summary>
-/// Defines post-commit side effect logic executed strictly after changes from a value-returning <see cref="ICommand"/> have successfully persisted.
+/// Defines post-commit side effect logic executed strictly after changes from a value-returning <see cref="ICommand{TResult}"/> have successfully persisted.
 /// </summary>
 /// <typeparam name="TCommand">The type of command that was executed.</typeparam>
 /// <typeparam name="TResult">The return payload type produced by the command execution.</typeparam>
-public interface IPostCommitHook<in TCommand, in TResult>
-    where TCommand : ICommand
+public interface IPostCommitHook<TCommand, TResult>
+    where TCommand : ICommand<TResult>
+    where TResult : notnull
 {
     /// <summary>
     /// Executes side effects after the primary database transaction or unit of work has committed.

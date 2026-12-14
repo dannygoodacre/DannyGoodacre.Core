@@ -39,7 +39,8 @@ public sealed class OpenAuditHook<TCommand> : IPostCommitHook<TCommand>
 // RegisterCustomerAuditHook, can be registered.
 public sealed class DerivedOpenAuditHook<TCommand, TResult>(ILogger<TCommand> logger)
     : AuditHook<TCommand, TResult>(logger)
-    where TCommand : ICommand;
+    where TCommand : ICommand<TResult>
+    where TResult : notnull;
 
 // The type parameter is inside the request type. The container closes a validator by passing the request type
 // as its type argument, so it cannot work out TItem from ListQuery<TItem>. Only an abstract one, such as
