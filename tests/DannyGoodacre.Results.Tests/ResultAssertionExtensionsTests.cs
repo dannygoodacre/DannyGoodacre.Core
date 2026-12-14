@@ -66,15 +66,40 @@ public sealed class ResultAssertionExtensionsTests
     }
 
     [Fact]
-    public void ShouldBeSuccess_WhenInternalError_ShowsTheException()
+    public void ShouldBeSuccess_WhenInternalErrorWrapsAnException_DoesNotRepeatIt()
     {
         // Arrange
         IResult<int> result = new InternalError<int>(new InvalidOperationException("boom"));
 
         // Act & Assert
         var exception = Assert.Throws<FailException>(() => result.ShouldBeSuccess());
+        Assert.Equal("Expected Success, but got InternalError: [InvalidOperationException] boom", exception.Message);
+    }
+
+    [Fact]
+    public void ShouldBeSuccess_WhenInternalErrorHasCustomCode_ShowsTheException()
+    {
+        // Arrange
+        IResult<int> result = new InternalError<int>(new Error(new InvalidOperationException("boom"), "GATEWAY"));
+
+        // Act & Assert
+        var exception = Assert.Throws<FailException>(() => result.ShouldBeSuccess());
         Assert.Equal(
-            "Expected Success, but got InternalError: [InvalidOperationException] boom (InvalidOperationException: boom)",
+            "Expected Success, but got InternalError: [GATEWAY] boom (InvalidOperationException: boom)",
+            exception.Message);
+    }
+
+    [Fact]
+    public void ShouldBeSuccess_WhenInternalErrorHasCustomMessage_ShowsTheException()
+    {
+        // Arrange
+        var error = new Error("Gateway down.", nameof(InvalidOperationException), new InvalidOperationException("boom"));
+        IResult<int> result = new InternalError<int>(error);
+
+        // Act & Assert
+        var exception = Assert.Throws<FailException>(() => result.ShouldBeSuccess());
+        Assert.Equal(
+            "Expected Success, but got InternalError: [InvalidOperationException] Gateway down. (InvalidOperationException: boom)",
             exception.Message);
     }
 

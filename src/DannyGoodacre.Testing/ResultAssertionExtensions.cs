@@ -184,7 +184,8 @@ public static class ResultAssertionExtensions
         null => "null",
         Invalid { ValidationState.HasErrors: true } invalid
             => $"Invalid: {string.Join("; ", invalid.ValidationState.Errors.Select(kvp => $"{kvp.Key} {ValidationStateAssertionExtensions.Format(kvp.Value)}"))}",
-        InternalError { Error.Exception: { } exception } internalError
+        InternalError { Error: { Exception: { } exception } error } internalError
+            when error.Code != exception.GetType().Name || error.Message != exception.Message
             => $"{internalError} ({exception.GetType().Name}: {exception.Message})",
         _ => $"{result}",
     };
