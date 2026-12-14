@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
 
 namespace DannyGoodacre.Results;
 
@@ -47,6 +48,7 @@ public readonly record struct ValidationError
     /// <exception cref="ArgumentException">
     /// <paramref name="message"/> or <paramref name="code"/> is <see langword="null"/>, empty, or whitespace.
     /// </exception>
+    [JsonConstructor]
     public ValidationError(string message, string code, IReadOnlyDictionary<string, string>? arguments = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);

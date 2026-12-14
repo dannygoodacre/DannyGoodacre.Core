@@ -22,4 +22,5 @@ jobs:
             cqrs-testing
             testing
             examples
+            main
           requireScope: false

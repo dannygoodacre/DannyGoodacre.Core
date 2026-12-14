@@ -5,7 +5,7 @@ namespace DannyGoodacre.Cqrs.EntityFrameworkCore.Tests;
 
 public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options);
 
-public sealed class ServiceCollectionExtensionsTests
+public sealed class EntityFrameworkCoreServiceCollectionExtensionsTests
 {
     [Fact]
     public void AddEntityFrameworkUnits_RegistersUnitsAndPreservesScopedLifetime()
@@ -21,7 +21,7 @@ public sealed class ServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider();
 
         // Assert 1: Concrete implementation
-        var concreteUnit = provider.GetService<DbContextTransaction<TestDbContext>>();
+        var concreteUnit = provider.GetService<DbContextUnit<TestDbContext>>();
         Assert.NotNull(concreteUnit);
 
         // Assert 2: Interfaces resolvable
