@@ -106,6 +106,6 @@ The pipeline tracks only the transactions it starts. It cannot defer hooks to on
 
 If hooks are about to run while such a transaction is open, the pipeline logs event 3003 (`PostCommitHookInUnmanagedTransaction`, Warning) and runs them anyway. The hooks then run before the real commit, and still run if that transaction later rolls back. Skipping them instead would hide the problem and lose the side effect.
 
-The pipeline detects the open transaction through [`IStateUnit.HasActiveTransaction`](PERSISTENCE.md#istateunit), and reads it only when hooks are about to run. An `IStateUnit` implementation that does not override it gets no detection. Strict mocks need it set up; the [DannyGoodacre.Cqrs.Testing contexts](../../DannyGoodacre.Cqrs.Testing/README.md) do this for you.
+The pipeline detects the open transaction through [`IStateUnit.HasActiveTransaction`](PERSISTENCE.md#istateunit), and reads it only when hooks are about to run. An `IStateUnit` implementation that does not override it gets no detection. Strict mocks need it set up.
 
 To keep hook timing correct, start transactions through an `ITransactedStateCommand`.

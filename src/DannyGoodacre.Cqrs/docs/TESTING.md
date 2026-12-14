@@ -3,7 +3,7 @@
 How to test code that uses DannyGoodacre.Cqrs. Two packages help:
 
 - [DannyGoodacre.Testing](../../DannyGoodacre.Testing/README.md) provides xUnit assertions for results, such as `Guid id = result.ShouldBeSuccess();` and `result.ShouldBeConflict("...")`.
-- [DannyGoodacre.Cqrs.Testing](../../DannyGoodacre.Cqrs.Testing/README.md) builds a single pipeline decorator around Moq mocks, for testing the decorators' behavior without a container or database.
+- [DannyGoodacre.Cqrs.Testing](../../DannyGoodacre.Cqrs.Testing/README.md) provides `ShouldHaveLogged`, an xUnit assertion that the pipeline wrote a given [log event](ARCHITECTURE.md#log-events).
 
 ## Pipeline tests
 

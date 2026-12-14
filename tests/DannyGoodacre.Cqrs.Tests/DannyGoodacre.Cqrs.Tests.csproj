@@ -10,6 +10,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1"/>
+        <PackageReference Include="Moq" Version="4.20.72" />
         <PackageReference Include="xunit.v3" Version="4.0.2" />
     </ItemGroup>
 
@@ -19,6 +20,7 @@
         <Using Include="Microsoft.Extensions.Logging" />
         <Using Include="DannyGoodacre.Testing" />
         <Using Include="DannyGoodacre.Cqrs.Testing" />
+        <Using Include="DannyGoodacre.Cqrs.Tests.TestContexts" />
         <Using Include="DannyGoodacre.Results" />
     </ItemGroup>
 
