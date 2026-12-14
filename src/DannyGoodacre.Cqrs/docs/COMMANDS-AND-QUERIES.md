@@ -16,6 +16,14 @@ How to choose a request marker and write handlers and validators. The examples c
 3. If it runs more than one state-changing step, use `ITransactedStateCommand`.
 4. If it changes no data in your database, use `ICommand`.
 
+A command whose handler returns a value uses the generic form of its marker, which fixes the result type:
+
+| Command | Returns no value | Returns a `TResult` |
+| --- | --- | --- |
+| Plain | `ICommand` | `ICommand<TResult>` |
+| State | `IStateCommand` | `IStateCommand<TResult>` |
+| Transacted | `ITransactedStateCommand` | `ITransactedStateCommand<TResult>` |
+
 A type cannot implement both `IQuery<T>` and a state command marker; `AddCqrsHandlers` throws `InvalidOperationException` at startup. If a command implements both `IStateCommand` and `ITransactedStateCommand`, the transacted behavior wins.
 
 ## Handlers
@@ -23,10 +31,10 @@ A type cannot implement both `IQuery<T>` and a state command marker; `AddCqrsHan
 | Request | Handler interface | Return type |
 | --- | --- | --- |
 | Command with no return value | `ICommandHandler<TCommand>` | `Task<IResult>` |
-| Command with a return value (`ICommand<TResult>`) | `ICommandHandler<TCommand, TResult>` | `Task<IResult<TResult>>` |
+| Command with a return value | `ICommandHandler<TCommand, TResult>` | `Task<IResult<TResult>>` |
 | Query | `IQueryHandler<TQuery, TResult>` | `Task<IResult<TResult>>` |
 
-`TResult` is non-nullable; return `NotFound` instead of `null`. A command that returns a value implements `ICommand<TResult>` alongside its marker, as in `RegisterCustomerCommand : IStateCommand, ICommand<Guid>`, and `ICommandHandler<TCommand, TResult>` only accepts a command declared with that `TResult`. `AddCqrsHandlers` finds and registers every handler in the assemblies you give it. Each request type has exactly one handler: a second one makes `AddCqrsHandlers` throw at startup, whatever its handler interface or result type. That includes a class derived from a concrete handler, a void handler next to a value handler of the same command, and handlers for two result types of a request that implements `ICommand<TResult>` or `IQuery<T>` more than once. To share code between handlers, put it in an abstract base class.
+`TResult` is non-nullable; return `NotFound` instead of `null`. `ICommandHandler<TCommand, TResult>` only accepts a command declared with that `TResult`, as in `RegisterCustomerCommand : IStateCommand<Guid>`. `AddCqrsHandlers` finds and registers every handler in the assemblies you give it. Each request type has exactly one handler: a second one makes `AddCqrsHandlers` throw at startup, whatever its handler interface or result type. That includes a class derived from a concrete handler, a void handler next to a value handler of the same command, and handlers for two result types of a request that implements `ICommand<TResult>` or `IQuery<T>` more than once. To share code between handlers, put it in an abstract base class.
 
 The persistence decorators read `IsSuccess`, so returning a failure result is enough to stop the save, roll back the transaction, and skip the post-commit hooks. The pipeline also creates some results itself, which callers should expect alongside the handler's own:
 
@@ -156,7 +164,7 @@ Child state commands save inside the outer transaction rather than opening their
 `OnboardCustomerCommand` calls a child command and a child query, then adds a subscription. From [`Onboarding/OnboardCustomerCommand.cs`](../../DannyGoodacre.Cqrs.Examples/Onboarding/OnboardCustomerCommand.cs):
 
 ```csharp
-public sealed record OnboardCustomerCommand(string Name, string Email, string PlanCode) : ITransactedStateCommand, ICommand<Guid>;
+public sealed record OnboardCustomerCommand(string Name, string Email, string PlanCode) : ITransactedStateCommand<Guid>;
 
 public sealed class OnboardCustomerCommandHandler(
     ICommandHandler<RegisterCustomerCommand, Guid> registerCustomerHandler,

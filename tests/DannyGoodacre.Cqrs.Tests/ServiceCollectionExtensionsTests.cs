@@ -7,7 +7,7 @@ namespace DannyGoodacre.Cqrs.Tests;
 
 public sealed class ServiceCollectionExtensionsTests
 {
-    public sealed class TestStateCommand : IStateCommand, ICommand<string>;
+    public sealed class TestStateCommand : IStateCommand<string>;
 
     public sealed class TestQuery : IQuery<string>;
 
@@ -15,13 +15,21 @@ public sealed class ServiceCollectionExtensionsTests
 
     // A type may implement a request interface for more than one result type, so only the startup check stops it
     // having a handler for each.
-    public sealed class MultiResultCommand : IStateCommand, ICommand<string>, ICommand<int>;
+    public sealed class MultiResultCommand : IStateCommand<string>, ICommand<int>;
 
     public sealed class MultiResultQuery : IQuery<string>, IQuery<object>;
 
     public sealed class TestCommandHandler : ICommandHandler<TestStateCommand, string>
     {
         public Task<IResult<string>> HandleAsync(TestStateCommand command, CancellationToken cancellationToken = default)
+            => Task.FromResult<IResult<string>>(new Success<string>("Handled"));
+    }
+
+    public sealed class TransactedValueCommand : ITransactedStateCommand<string>;
+
+    public sealed class TransactedValueCommandHandler : ICommandHandler<TransactedValueCommand, string>
+    {
+        public Task<IResult<string>> HandleAsync(TransactedValueCommand command, CancellationToken cancellationToken = default)
             => Task.FromResult<IResult<string>>(new Success<string>("Handled"));
     }
 
@@ -46,7 +54,7 @@ public sealed class ServiceCollectionExtensionsTests
         public void Dispose() => probe.HandlerDisposed = true;
     }
 
-    public sealed class AsyncDisposableCommand : IStateCommand, ICommand<string>;
+    public sealed class AsyncDisposableCommand : IStateCommand<string>;
 
     public sealed class AsyncDisposableCommandHandler(DisposalProbe probe) : ICommandHandler<AsyncDisposableCommand, string>, IAsyncDisposable
     {
@@ -224,6 +232,95 @@ public sealed class ServiceCollectionExtensionsTests
 
         object coreHandlerObj = GetPrivateFieldValue(stateDecorator, "inner");
         Assert.IsType<TestCommandHandler>(coreHandlerObj);
+    }
+
+    [Fact]
+    public async Task AddCqrsHandlers_WhenCommandIsGenericStateCommand_SavesAfterHandler()
+    {
+        // Arrange
+        var stateUnit = new Mock<IStateUnit>(MockBehavior.Strict);
+        stateUnit.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        stateUnit.Setup(x => x.HasActiveTransaction).Returns(false);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton(stateUnit.Object);
+        services.AddSingleton(new Mock<ITransactionUnit>(MockBehavior.Strict).Object);
+        services.AddCqrsHandlers(typeof(TestCommandHandler).Assembly);
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<TestStateCommand, string>>();
+
+        // Act
+        IResult<string> result = await handler.HandleAsync(new TestStateCommand(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(((IResult)result).IsSuccess);
+        stateUnit.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void AddCqrsHandlers_WhenCommandIsGenericTransactedStateCommand_DecoratesCommandHandlerInCorrectPipelineOrder()
+    {
+        // Arrange
+        _services.AddCqrsHandlers(typeof(TransactedValueCommandHandler).Assembly);
+
+        using var provider = _services.BuildServiceProvider();
+
+        // Act
+        var handler = provider.GetRequiredService<ICommandHandler<TransactedValueCommand, string>>();
+
+        // Assert
+        var loggingDecorator = Assert.IsType<CommandLoggingDecorator<TransactedValueCommand, string>>(handler);
+
+        object validationDecoratorObj = GetPrivateFieldValue(loggingDecorator, "inner");
+        var validationDecorator = Assert.IsType<CommandValidationDecorator<TransactedValueCommand, string>>(validationDecoratorObj);
+
+        object transactedDecoratorObj = GetPrivateFieldValue(validationDecorator, "inner");
+        var transactedDecorator = Assert.IsType<TransactedStateCommandDecorator<TransactedValueCommand, string>>(transactedDecoratorObj);
+
+        object stateDecoratorObj = GetPrivateFieldValue(transactedDecorator, "inner");
+        var stateDecorator = Assert.IsType<StateCommandDecorator<TransactedValueCommand, string>>(stateDecoratorObj);
+
+        Assert.IsType<TransactedValueCommandHandler>(GetPrivateFieldValue(stateDecorator, "inner"));
+    }
+
+    [Fact]
+    public async Task AddCqrsHandlers_WhenCommandIsGenericTransactedStateCommand_SavesInTransaction()
+    {
+        // Arrange
+        var transactionUnit = new Mock<ITransactionUnit>(MockBehavior.Strict);
+        transactionUnit
+            .Setup(x => x.ExecuteInTransactionAsync(
+                It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns<Func<CancellationToken, Task<IResult<string>>>, CancellationToken>((operation, ct) => operation(ct));
+        transactionUnit.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton<IStateUnit>(transactionUnit.Object);
+        services.AddSingleton(transactionUnit.Object);
+        services.AddCqrsHandlers(typeof(TransactedValueCommandHandler).Assembly);
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<TransactedValueCommand, string>>();
+
+        // Act
+        IResult<string> result = await handler.HandleAsync(new TransactedValueCommand(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(((IResult)result).IsSuccess);
+        transactionUnit.Verify(
+            x => x.ExecuteInTransactionAsync(
+                It.IsAny<Func<CancellationToken, Task<IResult<string>>>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        transactionUnit.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -799,6 +896,24 @@ public sealed class ServiceCollectionExtensionsTests
 
         Assert.Contains(
             "TestStateCommand: TestCommandHandler (ICommandHandler<TestStateCommand, String>), ModuleVoidHandler (ICommandHandler<TestStateCommand>)",
+            exception.Message);
+    }
+
+    [Fact]
+    public void AddCqrsHandlers_WhenEarlierCallRegisteredHandlerForGenericTransactedCommand_ThrowsNamingBoth()
+    {
+        // Arrange
+        _services.AddCqrsHandlers(typeof(TransactedValueCommandHandler).Assembly);
+
+        AssemblyBuilder assembly = CreateAssembly(
+            "ModuleTransactedHandler",
+            new EmittedClass("ModuleTransactedHandler", Implements: typeof(ICommandHandler<TransactedValueCommand>)));
+
+        // Act & Assert
+        var exception = Assert.Throws<InvalidOperationException>(() => _services.AddCqrsHandlers(assembly));
+
+        Assert.Contains(
+            "TransactedValueCommand: TransactedValueCommandHandler (ICommandHandler<TransactedValueCommand, String>), ModuleTransactedHandler (ICommandHandler<TransactedValueCommand>)",
             exception.Message);
     }
 
