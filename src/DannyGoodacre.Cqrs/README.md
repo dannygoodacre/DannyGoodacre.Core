@@ -31,9 +31,9 @@ State commands (`IStateCommand` and `ITransactedStateCommand`) need an `IStateUn
 | Concept | Purpose |
 | --- | --- |
 | `ICommand` | A command that does not save data to your database. |
-| `ICommand<TResult>` | A command that returns a `TResult`. Combine it with any command marker. |
 | `IStateCommand` | A command that changes state. The pipeline calls `SaveChangesAsync` after the handler succeeds. |
 | `ITransactedStateCommand` | A command that runs in one explicit transaction, so its child commands and queries succeed or roll back together. |
+| `ICommand<TResult>`, `IStateCommand<TResult>`, `ITransactedStateCommand<TResult>` | Each of the three commands above when the handler returns a `TResult`. |
 | `IQuery<T>` | A read-only request that returns a `T`. |
 | Handler | Implements `ICommandHandler<TCommand>`, `ICommandHandler<TCommand, TResult>`, or `IQueryHandler<TQuery, TResult>`. |
 | `IValidator<T>` | Input rules that the pipeline runs before the handler. |
@@ -52,7 +52,7 @@ From [`Customers/RegisterCustomerCommand.cs`](../DannyGoodacre.Cqrs.Examples/Cus
 
 ```csharp
 // A state command. The pipeline calls SaveChangesAsync after the handler returns a success result.
-public sealed record RegisterCustomerCommand(string Name, string Email) : IStateCommand, ICommand<Guid>;
+public sealed record RegisterCustomerCommand(string Name, string Email) : IStateCommand<Guid>;
 
 public sealed class RegisterCustomerCommandValidator : IValidator<RegisterCustomerCommand>
 {
@@ -165,4 +165,4 @@ dotnet run --project tests/DannyGoodacre.Cqrs.Examples.Tests # pipeline tests
 - **No control-flow exceptions.** Handlers return results. The pipeline converts unexpected exceptions to `InternalError` and cancellations to `Canceled`.
 - **Structured logs.** Each log entry has a fixed event ID from `CqrsLogEvent`.
 - **Read-only queries.** `AddCqrsHandlers` throws at startup if a type implements both `IQuery<T>` and a state command marker.
-- **One handler per request.** A command that returns a value implements `ICommand<TResult>`, so its handler and hooks can only use that `TResult`. `AddCqrsHandlers` throws at startup if a request type has more than one handler, of any handler interface or result type, or if a validator or hook would run twice because it derives from a concrete one. One exception lists every problem found.
+- **One handler per request.** A command that returns a value implements `ICommand<TResult>`, `IStateCommand<TResult>`, or `ITransactedStateCommand<TResult>`, so its handler and hooks can only use that `TResult`. `AddCqrsHandlers` throws at startup if a request type has more than one handler, of any handler interface or result type, or if a validator or hook would run twice because it derives from a concrete one. One exception lists every problem found.
