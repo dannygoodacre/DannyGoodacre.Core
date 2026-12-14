@@ -1,6 +1,7 @@
 using DannyGoodacre.Cqrs.Examples.Customers;
 using DannyGoodacre.Cqrs.Examples.Persistence;
 using DannyGoodacre.Cqrs.Examples.Tests.Infrastructure;
+using DannyGoodacre.Cqrs.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,29 +9,26 @@ namespace DannyGoodacre.Cqrs.Examples.Tests;
 
 public sealed class RegisterCustomerPipelineTests
 {
-    private static Task<IResult<Guid>> SendAsync(ExamplesTestHost host, RegisterCustomerCommand command)
-        => host.InScopeAsync(services => services
-            .GetRequiredService<ICommandHandler<RegisterCustomerCommand, Guid>>()
-            .HandleAsync(command, TestContext.Current.CancellationToken));
-
     [Fact]
     public async Task HandleAsync_WhenCommandIsValid_SavesCustomer()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
         var command = new RegisterCustomerCommand("Jane Doe", "Jane@Example.com");
 
         // Act
-        IResult<Guid> result = await SendAsync(host, command);
+        IResult<Guid> result = await host.SendAsync(command, TestContext.Current.CancellationToken);
 
         // Assert
         Guid publicId = result.ShouldBeSuccess();
 
-        Customer saved = await host.InScopeAsync(services => services
+        await using AsyncServiceScope scope = host.CreateScope();
+
+        Customer saved = await scope.ServiceProvider
             .GetRequiredService<ExamplesDbContext>()
             .Customers
-            .SingleAsync(c => c.PublicId == publicId, TestContext.Current.CancellationToken));
+            .SingleAsync(c => c.PublicId == publicId, TestContext.Current.CancellationToken);
 
         // The database generated the primary key during the save.
         Assert.True(saved.Id > 0);
@@ -42,20 +40,22 @@ public sealed class RegisterCustomerPipelineTests
     public async Task HandleAsync_WhenEmailIsInUse_ReturnsConflictAndDoesNotSave()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync();
 
-        (await SendAsync(host, new RegisterCustomerCommand("Jane Doe", "jane@example.com"))).ShouldBeSuccess();
+        (await host.SendAsync(new RegisterCustomerCommand("Jane Doe", "jane@example.com"), TestContext.Current.CancellationToken)).ShouldBeSuccess();
 
         // Act
-        IResult<Guid> result = await SendAsync(host, new RegisterCustomerCommand("Jane Smith", "JANE@example.com"));
+        IResult<Guid> result = await host.SendAsync(new RegisterCustomerCommand("Jane Smith", "JANE@example.com"), TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeConflict("A customer with this email address already exists.");
 
-        int customerCount = await host.InScopeAsync(services => services
+        await using AsyncServiceScope scope = host.CreateScope();
+
+        int customerCount = await scope.ServiceProvider
             .GetRequiredService<ExamplesDbContext>()
             .Customers
-            .CountAsync(TestContext.Current.CancellationToken));
+            .CountAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, customerCount);
     }
@@ -64,12 +64,14 @@ public sealed class RegisterCustomerPipelineTests
     public async Task HandleAsync_WhenValidationFails_ShortCircuitsBeforeTheDatabase()
     {
         // Arrange
-        await using var host = await ExamplesTestHost.CreateAsync();
+        var databaseActivity = new DatabaseActivity();
+
+        await using CqrsTestHost host = await ExamplesTestHost.CreateAsync(databaseActivity);
 
         var command = new RegisterCustomerCommand("", "not-an-email");
 
         // Act
-        IResult<Guid> result = await SendAsync(host, command);
+        IResult<Guid> result = await host.SendAsync(command, TestContext.Current.CancellationToken);
 
         // Assert
         ValidationState validationState = result.ShouldBeInvalid();
@@ -79,6 +81,6 @@ public sealed class RegisterCustomerPipelineTests
         validationState.ShouldHaveErrorCode(nameof(RegisterCustomerCommand.Email), "InvalidFormat");
 
         // The handler did not run, and the pipeline did not call SaveChangesAsync.
-        Assert.Empty(host.DatabaseActivity.Commands);
+        Assert.Empty(databaseActivity.Commands);
     }
 }

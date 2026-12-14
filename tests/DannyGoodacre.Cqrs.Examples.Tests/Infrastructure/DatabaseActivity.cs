@@ -25,6 +25,8 @@ internal sealed class DatabaseActivity : IDbCommandInterceptor, IDbTransactionIn
 
     public int TransactionsRolledBack => Volatile.Read(ref _transactionsRolledBack);
 
+    public bool HasOpenTransaction => TransactionsStarted > TransactionsCommitted + TransactionsRolledBack;
+
     public void Reset()
     {
         _commands.Clear();

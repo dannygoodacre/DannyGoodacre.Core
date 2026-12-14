@@ -12,16 +12,16 @@ To test a request through the full pipeline, use `CqrsTestHost` from [DannyGooda
 When the handler's data access is mocked, register [`FakeTransactionUnit`](../../DannyGoodacre.Cqrs.Testing/README.md#faketransactionunit) as the persistence unit. When the test is about database behaviour, such as constraints, queries, or what a rollback discards, register the real `DbContext` and `AddEntityFrameworkUnits` instead, for example with an in-memory SQLite database.
 
 - A hook failure does not change the command result. A mocked hook dependency that should not be called needs an explicit `Times.Never` check; a strict mock alone does not fail the test.
-- To check that a hook runs after the commit, resolve the `DbContext` from the same scope as the handler and record whether a transaction is open when the hook runs:
+- To check that a hook runs after the commit, record whether a transaction is open when the hook runs. The request's scope, and its `DbContext`, are not available to the test, so read it from a service that outlives the request. The example tests use an EF Core interceptor that counts transactions:
 
 ```csharp
-host.EmailSender
+emailSender
     .Setup(x => x.SendWelcomeEmailAsync("jane@example.com", "Jane Doe", It.IsAny<CancellationToken>()))
-    .Callback(() => transactionOpenWhenHookRan = dbContext.Database.CurrentTransaction is not null)
+    .Callback(() => transactionOpenWhenHookRan = databaseActivity.HasOpenTransaction)
     .Returns(Task.CompletedTask);
 ```
 
-The example project's tests, in [`tests/DannyGoodacre.Cqrs.Examples.Tests`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests), use this approach with an in-memory SQLite database and an EF Core interceptor that records SQL commands and transactions. They cover saving, validation short-circuits, conflicts, nested transactions, rollback, and hook timing; [EXAMPLES.md](EXAMPLES.md#files) lists the files.
+The example project's tests, in [`tests/DannyGoodacre.Cqrs.Examples.Tests`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests), are the reference for using DannyGoodacre.Cqrs.Testing. The pipeline tests build `CqrsTestHost` on an in-memory SQLite database with an EF Core interceptor that records SQL commands and transactions, and cover saving, validation short-circuits, conflicts, nested transactions, rollback, and hook timing. The fake unit tests send the same commands with the repositories mocked and `FakeTransactionUnit` in place of the database. [EXAMPLES.md](EXAMPLES.md#files) lists the files.
 
 ## Testing a handler without the pipeline
 
