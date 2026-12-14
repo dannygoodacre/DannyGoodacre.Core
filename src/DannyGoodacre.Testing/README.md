@@ -17,7 +17,7 @@ validationState.ShouldHaveErrorCode("Email", "Required");
 dotnet add package DannyGoodacre.Testing
 ```
 
-The assertions use xUnit v3 (`xunit.v3.assert`). All methods are in the `DannyGoodacre.Testing` namespace.
+The assertions use xUnit v3 (`xunit.v3.assert`) and support every stable xUnit v3 release, from 1.0.0 onwards. All methods are in the `DannyGoodacre.Testing` namespace.
 
 ## Result assertions
 
