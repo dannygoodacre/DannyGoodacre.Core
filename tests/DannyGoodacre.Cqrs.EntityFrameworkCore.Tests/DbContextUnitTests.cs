@@ -233,6 +233,132 @@ public sealed class DbContextUnitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ExecuteInTransactionAsync_WhenNestedCallReturnsFailure_DiscardsChildChangesAndKeepsParentChanges()
+    {
+        // Arrange
+        const string testErrorMessage = "Test Domain Error";
+
+        IResult nestedResult = null!;
+
+        await using UnitTestDbContext unitTestContext = CreateDbContext();
+
+        var transactionUnit = new DbContextUnit<UnitTestDbContext>(unitTestContext);
+
+        // Act
+        IResult result = await transactionUnit.ExecuteInTransactionAsync<IResult>(async cancellationToken =>
+        {
+            MakeParentChanges(unitTestContext);
+
+            nestedResult = await transactionUnit.ExecuteInTransactionAsync<IResult>(async innerCancellationToken =>
+            {
+                await MakeAndSaveChildChangesAsync(unitTestContext, transactionUnit, innerCancellationToken);
+
+                return new DomainError(testErrorMessage);
+            }, cancellationToken);
+
+            AssertOnlyParentChangesAreTracked(unitTestContext);
+
+            unitTestContext.TestEntities.Add(new TestEntity { Name = "Parent 2" });
+
+            await transactionUnit.SaveChangesAsync(cancellationToken);
+
+            return new Success();
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        nestedResult.ShouldBeDomainError(testErrorMessage);
+
+        result.ShouldBeSuccess();
+
+        await AssertOnlyParentChangesArePersistedAsync();
+    }
+
+    [Fact]
+    public async Task ExecuteInTransactionAsync_WhenNestedCallThrows_DiscardsChildChangesKeepsParentChangesAndRethrows()
+    {
+        // Arrange
+        const string testExceptionMessage = "Test Exception Message";
+
+        InvalidOperationException exception = null!;
+
+        await using UnitTestDbContext unitTestContext = CreateDbContext();
+
+        var transactionUnit = new DbContextUnit<UnitTestDbContext>(unitTestContext);
+
+        // Act
+        IResult result = await transactionUnit.ExecuteInTransactionAsync<IResult>(async cancellationToken =>
+        {
+            MakeParentChanges(unitTestContext);
+
+            exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                transactionUnit.ExecuteInTransactionAsync<IResult>(async innerCancellationToken =>
+                {
+                    await MakeAndSaveChildChangesAsync(unitTestContext, transactionUnit, innerCancellationToken);
+
+                    throw new InvalidOperationException(testExceptionMessage);
+                }, cancellationToken));
+
+            AssertOnlyParentChangesAreTracked(unitTestContext);
+
+            unitTestContext.TestEntities.Add(new TestEntity { Name = "Parent 2" });
+
+            await transactionUnit.SaveChangesAsync(cancellationToken);
+
+            return new Success();
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(testExceptionMessage, exception.Message);
+
+        result.ShouldBeSuccess();
+
+        await AssertOnlyParentChangesArePersistedAsync();
+    }
+
+    private static void MakeParentChanges(UnitTestDbContext context)
+    {
+        List<TestEntity> existing = context.TestEntities.OrderBy(e => e.Id).ToList();
+
+        context.TestEntities.Add(new TestEntity { Name = "Parent 1" });
+        context.Entry(existing[0]).Property(e => e.Name).CurrentValue = "Renamed 1";
+        context.TestEntities.Remove(existing[2]);
+    }
+
+    private static async Task MakeAndSaveChildChangesAsync(
+        UnitTestDbContext context,
+        DbContextUnit<UnitTestDbContext> transactionUnit,
+        CancellationToken cancellationToken)
+    {
+        TestEntity unchanged = context.TestEntities.Local.Single(e => e.Name == "Test Entity 2");
+
+        context.TestEntities.Add(new TestEntity { Name = "Child" });
+        context.Entry(unchanged).Property(e => e.Name).CurrentValue = "Child Renamed 2";
+
+        await transactionUnit.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void AssertOnlyParentChangesAreTracked(UnitTestDbContext context)
+    {
+        Assert.Equal(
+            [
+                ("Parent 1", EntityState.Added),
+                ("Renamed 1", EntityState.Modified),
+                ("Test Entity 2", EntityState.Unchanged),
+                ("Test Entity 3", EntityState.Deleted),
+            ],
+            context.ChangeTracker.Entries<TestEntity>().Select(e => (e.Entity.Name, e.State)).OrderBy(e => e.Name));
+    }
+
+    private async Task AssertOnlyParentChangesArePersistedAsync()
+    {
+        await using UnitTestDbContext assertionContext = CreateDbContext();
+
+        Assert.Equal(
+            ["Parent 1", "Parent 2", "Renamed 1", "Test Entity 2"],
+            assertionContext.TestEntities.Select(e => e.Name).OrderBy(n => n));
+    }
+
+    [Fact]
     public async Task HasActiveTransaction_ReflectsTheTransactionOnTheDbContext()
     {
         // Arrange

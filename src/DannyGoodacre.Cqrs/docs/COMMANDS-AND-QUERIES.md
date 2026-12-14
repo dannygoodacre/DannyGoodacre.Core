@@ -155,7 +155,7 @@ public sealed class GetCustomerQueryHandler(ICustomerRepository customerReposito
 
 ## ITransactedStateCommand
 
-`ITransactedStateCommand` marks a command that runs inside one explicit database transaction. Use it for a workflow that calls child commands and queries: if one step fails, every step's changes roll back. The transaction decorator runs the handler and then `SaveChangesAsync` inside `ITransactionUnit.ExecuteInTransactionAsync`, which commits on success and rolls back on failure. After the commit it runs the deferred hooks of child commands, then its own.
+`ITransactedStateCommand` marks a command that runs inside one explicit database transaction. Use it for a workflow that calls child commands and queries: if the command returns a failure, every step's changes roll back. The transaction decorator runs the handler and then `SaveChangesAsync` inside `ITransactionUnit.ExecuteInTransactionAsync`, which commits on success and rolls back on failure. After the commit it runs the deferred hooks of child commands, then its own.
 
 Child state commands save inside the outer transaction rather than opening their own; [Nested transactions](PERSISTENCE.md#nested-transactions) explains how.
 
@@ -220,3 +220,5 @@ The handler returns the first failure it receives. How depends on the result typ
 | `IResult<TOut>` | `IResult<TIn>` | Return `childResult.MapFailure<TOut>()`. |
 
 In the onboarding handler, a duplicate email reaches the caller as the child's `Conflict<Guid>`, and a missing plan as `NotFound<Guid>`. Either way the transaction decorator sees the failure and rolls back, without the handler knowing about the transaction.
+
+Return a failed `IStateCommand` child's result rather than continue. Its changes stay tracked in the shared `DbContext`, and the next save in that scope, by the orchestrator or another child, writes them. To recover from a failed step and carry on, make the orchestrator and that step `ITransactedStateCommand`s: a failed child `ITransactedStateCommand` rolls back to a savepoint and discards its own changes. See [Nested transactions](PERSISTENCE.md#nested-transactions).

@@ -17,6 +17,10 @@ public interface ITransactionUnit : IStateUnit
     /// <remarks>
     /// Implementations are responsible for committing the transaction if the operation succeeds
     /// (<see cref="IResult.IsSuccess"/>), or rolling back if the operation returns a failure result or throws an exception.
+    /// If a transaction is already open, the operation runs inside it: on success the outermost call commits, and on a
+    /// failure result or an exception only the operation's own changes are undone, for example by rolling back to a
+    /// savepoint, so the caller can continue. A store that cannot undo a nested operation on its own must instead roll
+    /// back the whole transaction and make the outermost call fail.
     /// </remarks>
     Task<TResultWrapper> ExecuteInTransactionAsync<TResultWrapper>(
         Func<CancellationToken, Task<TResultWrapper>> operation,

@@ -72,7 +72,7 @@ Dispose the host with `await using` to dispose the provider and its services.
 
 A database-free `ITransactionUnit` for handlers whose data access is mocked. `AddFakeTransactionUnit()` registers it as one scoped instance behind `IStateUnit` and `ITransactionUnit`.
 
-- `ExecuteInTransactionAsync` runs the operation and counts a commit when the result is a success, or a rollback when it is a failure or the operation throws; the exception is rethrown. A nested call joins the open transaction, as `DbContextUnit` does.
+- `ExecuteInTransactionAsync` runs the operation and counts a commit when the result is a success, or a rollback when it is a failure or the operation throws; the exception is rethrown. A nested call runs inside the open transaction and is not counted.
 - `SaveChangesCount`, `TransactionsStarted`, `TransactionsCommitted`, and `TransactionsRolledBack` count what happened.
 - Set `SaveChangesException` to make `SaveChangesAsync` throw it, to test the `InternalError` path.
 - Set `HasActiveTransaction` to `true` to simulate a transaction that the pipeline did not start.
