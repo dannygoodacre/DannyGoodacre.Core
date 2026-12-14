@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using DannyGoodacre.Results;
 
 namespace DannyGoodacre.Results.AotSmokeTest;
@@ -62,6 +64,14 @@ public static class Program
         Check(new Success<int>(2).Then(_ => new Conflict("stale")) is Conflict { Message: "stale" }, "Then returns the step result");
         Check(await Task.FromResult<IResult<int>>(new NotFound<int>()).ThenAsync(async _ => { await Task.Yield(); return new Success(); }) is NotFound<int>, "ThenAsync keeps a failure");
 
+        var json = JsonSerializer.Serialize(state, SmokeJsonContext.Default.ValidationState);
+        Check(json == """{"Name":[{"Message":"Name is required.","Code":"Required","Arguments":{}}]}""", "ValidationState writes a flat property map");
+        Check(state.Equals(JsonSerializer.Deserialize(json, SmokeJsonContext.Default.ValidationState)), "ValidationState round-trips through JSON");
+
+        var invalidJson = JsonSerializer.Serialize(new Invalid<int>(state), SmokeJsonContext.Default.InvalidInt32);
+        Check(new Invalid(state).Equals(JsonSerializer.Deserialize(invalidJson, SmokeJsonContext.Default.Invalid)), "Invalid round-trips through JSON");
+        Check(new Invalid<int>(state).Equals(JsonSerializer.Deserialize(invalidJson, SmokeJsonContext.Default.InvalidInt32)), "Invalid<T> round-trips through JSON");
+
         foreach (string failure in Failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -80,3 +90,10 @@ public static class Program
         }
     }
 }
+
+[JsonSerializable(typeof(ValidationState))]
+[JsonSerializable(typeof(ValidationError))]
+[JsonSerializable(typeof(Invalid))]
+[JsonSerializable(typeof(Invalid<int>))]
+internal sealed partial class SmokeJsonContext : JsonSerializerContext;
+

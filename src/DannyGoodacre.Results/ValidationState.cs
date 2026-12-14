@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace DannyGoodacre.Results;
 
@@ -10,6 +11,7 @@ namespace DannyGoodacre.Results;
 /// Compares by content, so the hash code changes when an error is added. Do not change an instance while it is
 /// a key in a dictionary or an item in a set.
 /// </remarks>
+[JsonConverter(typeof(ValidationStateJsonConverter))]
 public sealed class ValidationState : IEquatable<ValidationState>
 {
     private Dictionary<string, List<ValidationError>>? _errors;

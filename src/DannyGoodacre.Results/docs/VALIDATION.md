@@ -48,3 +48,16 @@ Password:
 ```
 
 In `DannyGoodacre.Cqrs`, the pipeline passes one empty `ValidationState` to each `IValidator<T>` and returns `Invalid` if any errors were added. See [Validators](../../DannyGoodacre.Cqrs/docs/COMMANDS-AND-QUERIES.md#validators).
+
+## JSON
+
+`ValidationError`, `ValidationState`, `Invalid`, and `Invalid<T>` round-trip through System.Text.Json. `ValidationState` carries `[JsonConverter(typeof(ValidationStateJsonConverter))]`, so there is nothing to register. A `ValidationState` is written as one object whose keys are the property names and whose values are arrays of errors; `HasErrors` is not written:
+
+```json
+{"Name":[{"Message":"Name is required.","Code":"Required","Arguments":{}}]}
+```
+
+- A missing or `null` `Arguments` reads as an empty dictionary. A missing or blank `Message` or `Code` throws `ArgumentException`, as the constructor does.
+- An `Invalid` or `Invalid<T>` is written as `{"ValidationState": {...}}`, with the state in the shape above.
+- Property names go through the options' `DictionaryKeyPolicy` when written, as dictionary keys do, and the error properties through `PropertyNamingPolicy`. Property names are read back case-insensitively, so a state written with `JsonNamingPolicy.CamelCase` reads back with `"Name"` and `"name"` as the same property, and names that differ only in casing merge into one.
+- With source generation, list `ValidationError` in the `JsonSerializerContext` as well as the type you serialize, such as `Invalid<T>` or `ValidationState`. The converter looks up `ValidationError` in the context, and the generator does not add it on its own.
