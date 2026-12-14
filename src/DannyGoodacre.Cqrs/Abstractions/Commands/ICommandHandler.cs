@@ -6,7 +6,7 @@ namespace DannyGoodacre.Cqrs;
 /// Defines a handler for state-modifying <see cref="ICommand"/> requests that return a non-generic <see cref="IResult"/>.
 /// </summary>
 /// <typeparam name="TCommand">The type of command to handle.</typeparam>
-public interface ICommandHandler<in TCommand> where TCommand : ICommand
+public interface ICommandHandler<TCommand> where TCommand : ICommand
 {
     /// <summary>
     /// Handles the command asynchronously.
@@ -22,7 +22,7 @@ public interface ICommandHandler<in TCommand> where TCommand : ICommand
 /// </summary>
 /// <typeparam name="TCommand">The type of command to handle.</typeparam>
 /// <typeparam name="TResult">The type of value returned upon successful execution.</typeparam>
-public interface ICommandHandler<in TCommand, TResult>
+public interface ICommandHandler<TCommand, TResult>
     where TCommand : ICommand<TResult>
     where TResult : notnull
 {

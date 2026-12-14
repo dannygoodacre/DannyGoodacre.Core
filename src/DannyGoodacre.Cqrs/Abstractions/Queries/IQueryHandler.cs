@@ -7,7 +7,7 @@ namespace DannyGoodacre.Cqrs;
 /// </summary>
 /// <typeparam name="TQuery">The type of query to handle.</typeparam>
 /// <typeparam name="TResult">The type of data returned by the query.</typeparam>
-public interface IQueryHandler<in TQuery, TResult>
+public interface IQueryHandler<TQuery, TResult>
     where TQuery : IQuery<TResult>
     where TResult : notnull
 {

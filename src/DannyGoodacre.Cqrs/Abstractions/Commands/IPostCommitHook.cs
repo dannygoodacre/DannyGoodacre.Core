@@ -6,7 +6,7 @@ namespace DannyGoodacre.Cqrs;
 /// Defines post-commit side effect logic executed strictly after changes from a void <see cref="ICommand"/> have successfully persisted.
 /// </summary>
 /// <typeparam name="TCommand">The type of command that was executed.</typeparam>
-public interface IPostCommitHook<in TCommand>
+public interface IPostCommitHook<TCommand>
     where TCommand : ICommand
 {
     /// <summary>
@@ -23,7 +23,7 @@ public interface IPostCommitHook<in TCommand>
 /// </summary>
 /// <typeparam name="TCommand">The type of command that was executed.</typeparam>
 /// <typeparam name="TResult">The return payload type produced by the command execution.</typeparam>
-public interface IPostCommitHook<in TCommand, in TResult>
+public interface IPostCommitHook<TCommand, TResult>
     where TCommand : ICommand<TResult>
     where TResult : notnull
 {
