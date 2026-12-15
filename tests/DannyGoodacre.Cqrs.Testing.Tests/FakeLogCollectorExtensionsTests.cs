@@ -25,4 +25,14 @@ public sealed class FakeLogCollectorExtensionsTests
 
         Assert.Throws<TrueException>(() => _collector.ShouldHaveLogged(CqrsLogEvent.RequestFailed, LogLevel.Warning));
     }
+
+    [Fact]
+    public void ShouldHaveLogged_WhenEntryIsMissing_ListsTheEventIdsLogged()
+    {
+        new FakeLogger(_collector).Log(LogLevel.Warning, new EventId(42), "Other");
+
+        var exception = Assert.Throws<TrueException>(() => _collector.ShouldHaveLogged(CqrsLogEvent.RequestFailed, LogLevel.Warning));
+
+        Assert.Contains("[42 Warning] Other", exception.Message);
+    }
 }

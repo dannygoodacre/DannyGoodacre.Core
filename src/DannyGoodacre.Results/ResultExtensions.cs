@@ -17,6 +17,7 @@ public static class ResultExtensions
         /// <returns>
         /// A new <see cref="IResult{TOut}"/> failure instance corresponding to the original failure state.
         /// </returns>
+        /// <exception cref="ArgumentNullException">The result is <see langword="null"/>.</exception>
         /// <exception cref="InvalidOperationException">
         /// Thrown when attempting to map a successful result (<see cref="ISuccessResult"/>).
         /// </exception>
@@ -24,7 +25,7 @@ public static class ResultExtensions
         /// Thrown when the result is an unrecognized failure implementation.
         /// </exception>
         public IResult<TOut> MapFailure<TOut>()
-            => result switch
+            => (result ?? throw new ArgumentNullException(nameof(result))) switch
             {
                 Canceled => new Canceled<TOut>(),
                 Conflict conflict => new Conflict<TOut>(conflict.Message),
@@ -52,8 +53,11 @@ public static class ResultExtensions
         /// <param name="value">The value of the result if it is a success; otherwise the default value.</param>
         /// <param name="failure">The failure as an <see cref="IResult{TOut}"/> if the result is a failure; otherwise <see langword="null"/>.</param>
         /// <returns><see langword="true"/> if the result is a success; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ArgumentNullException">The result is <see langword="null"/>.</exception>
         public bool TryGetValue<TOut>([MaybeNullWhen(false)] out T value, [NotNullWhen(false)] out IResult<TOut>? failure)
         {
+            ArgumentNullException.ThrowIfNull(result);
+
             if (result is ISuccessValue<T> { Value: var successValue })
             {
                 value = successValue;

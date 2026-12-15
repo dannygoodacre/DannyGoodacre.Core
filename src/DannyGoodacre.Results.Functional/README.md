@@ -50,7 +50,7 @@ public async Task<IResult<Guid>> PayAsync(Guid orderId, CancellationToken cancel
         });
 ```
 
-A failed step skips the rest of the chain. The step lambdas capture the `CancellationToken`, so the methods take none. As with `Map` and `Bind`, an exception thrown by a step or by the awaited task is not caught.
+A failed step skips the rest of the chain. The step lambdas capture the `CancellationToken`, so the methods take none. As with `Map` and `Bind`, an exception thrown by a step or by the awaited task is not caught. A `null` result, task, or step throws `ArgumentNullException` when the method is called, before a task is returned, even when the result is a failure.
 
 ### Lambdas that need a return type
 
