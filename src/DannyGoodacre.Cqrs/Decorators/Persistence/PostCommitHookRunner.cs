@@ -20,7 +20,7 @@ internal static class PostCommitHookRunner
         {
             try
             {
-                await runHook(hook, CancellationToken.None);
+                await runHook(hook, CancellationToken.None).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

@@ -17,7 +17,7 @@ internal sealed class StateCommandDecorator<TCommand>(
 
     public async Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
-        var result = await inner.HandleAsync(command, cancellationToken);
+        var result = await inner.HandleAsync(command, cancellationToken).ConfigureAwait(false);
 
         if (result.IsFailure || command is not IStateCommand || command is ITransactedStateCommand)
         {
@@ -26,7 +26,7 @@ internal sealed class StateCommandDecorator<TCommand>(
 
         try
         {
-            await stateUnit.SaveChangesAsync(cancellationToken);
+            await stateUnit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -51,7 +51,7 @@ internal sealed class StateCommandDecorator<TCommand>(
             _postCommitHooks,
             (hook, ct) => hook.AfterCommitAsync(command, result, ct),
             logger,
-            CommandName);
+            CommandName).ConfigureAwait(false);
 
         return result;
     }
@@ -72,7 +72,7 @@ internal sealed class StateCommandDecorator<TCommand, TResult>(
 
     public async Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
-        var result = await inner.HandleAsync(command, cancellationToken);
+        var result = await inner.HandleAsync(command, cancellationToken).ConfigureAwait(false);
 
         if (result.IsFailure || command is not IStateCommand || command is ITransactedStateCommand)
         {
@@ -81,7 +81,7 @@ internal sealed class StateCommandDecorator<TCommand, TResult>(
 
         try
         {
-            await stateUnit.SaveChangesAsync(cancellationToken);
+            await stateUnit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -106,7 +106,7 @@ internal sealed class StateCommandDecorator<TCommand, TResult>(
             _postCommitHooks,
             (hook, ct) => hook.AfterCommitAsync(command, result, ct),
             logger,
-            CommandName);
+            CommandName).ConfigureAwait(false);
 
         return result;
     }

@@ -12,7 +12,7 @@ internal sealed class CommandLoggingDecorator<TCommand>(
 {
     public async Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
-        var result = await ExecuteWithLoggingAsync(ct => inner.HandleAsync(command, ct), cancellationToken);
+        var result = await ExecuteWithLoggingAsync(ct => inner.HandleAsync(command, ct), cancellationToken).ConfigureAwait(false);
 
         // The outermost decorator of every command, so it sees every child failure, validation included.
         if (result.IsFailure)
@@ -34,7 +34,7 @@ internal sealed class CommandLoggingDecorator<TCommand, TResponse>(
 {
     public async Task<IResult<TResponse>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
-        var result = await ExecuteWithLoggingAsync(ct => inner.HandleAsync(command, ct), cancellationToken);
+        var result = await ExecuteWithLoggingAsync(ct => inner.HandleAsync(command, ct), cancellationToken).ConfigureAwait(false);
 
         // The outermost decorator of every command, so it sees every child failure, validation included.
         if (result.IsFailure)

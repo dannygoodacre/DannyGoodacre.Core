@@ -26,7 +26,7 @@ internal abstract class LoggingDecoratorBase<TRequest>(ILogger logger)
                 return new Canceled();
             }
 
-            var result = await next(cancellationToken);
+            var result = await next(cancellationToken).ConfigureAwait(false);
 
             if (result.IsFailure)
             {
@@ -77,7 +77,7 @@ internal abstract class LoggingDecoratorBase<TRequest, TResult>(ILogger logger)
                 return new Canceled<TResult>();
             }
 
-            var result = await next(cancellationToken);
+            var result = await next(cancellationToken).ConfigureAwait(false);
 
             if (result.IsFailure)
             {

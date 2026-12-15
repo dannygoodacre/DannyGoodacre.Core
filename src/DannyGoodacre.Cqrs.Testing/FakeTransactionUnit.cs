@@ -82,7 +82,7 @@ public sealed class FakeTransactionUnit : ITransactionUnit
     {
         if (HasActiveTransaction)
         {
-            return await operation(cancellationToken);
+            return await operation(cancellationToken).ConfigureAwait(false);
         }
 
         HasActiveTransaction = true;
@@ -90,7 +90,7 @@ public sealed class FakeTransactionUnit : ITransactionUnit
 
         try
         {
-            TResultWrapper result = await operation(cancellationToken);
+            TResultWrapper result = await operation(cancellationToken).ConfigureAwait(false);
 
             if (result.IsSuccess)
             {
