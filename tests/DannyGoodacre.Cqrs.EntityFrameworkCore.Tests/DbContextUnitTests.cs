@@ -1,6 +1,8 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace DannyGoodacre.Cqrs.EntityFrameworkCore.Tests;
@@ -16,6 +18,25 @@ public sealed class TestEntity
 public sealed class UnitTestDbContext(DbContextOptions<UnitTestDbContext> options) : DbContext(options)
 {
     public DbSet<TestEntity> TestEntities => Set<TestEntity>();
+}
+
+public sealed class TransientTestException : Exception;
+
+public sealed class TransientTestExecutionStrategy(ExecutionStrategyDependencies dependencies)
+    : ExecutionStrategy(dependencies, 3, TimeSpan.Zero)
+{
+    protected override bool ShouldRetryOn(Exception exception) => exception is TransientTestException;
+}
+
+public sealed class FailFirstCommitInterceptor : DbTransactionInterceptor
+{
+    private int _failures;
+
+    public override Task TransactionCommittedAsync(
+        DbTransaction transaction,
+        TransactionEndEventData eventData,
+        CancellationToken cancellationToken = default)
+        => Interlocked.Increment(ref _failures) == 1 ? throw new TransientTestException() : Task.CompletedTask;
 }
 
 public sealed class DbContextUnitTests : IAsyncLifetime
@@ -54,6 +75,84 @@ public sealed class DbContextUnitTests : IAsyncLifetime
         _expectedEntities.Clear();
 
         await _connection.DisposeAsync();
+    }
+
+    private UnitTestDbContext CreateRetryingDbContext(params IInterceptor[] interceptors)
+        => new(new DbContextOptionsBuilder<UnitTestDbContext>()
+            .UseSqlite(_connection, o => o.ExecutionStrategy(d => new TransientTestExecutionStrategy(d)))
+            .AddInterceptors(interceptors)
+            .Options);
+
+    [Fact]
+    public async Task ExecuteInTransactionAsync_WhenTransientFailureBeforeCommit_ReplaysOperationWithClearedChangeTrackerAndCommitsOnce()
+    {
+        // Arrange
+        await using UnitTestDbContext context = CreateRetryingDbContext();
+
+        var transactionUnit = new DbContextUnit<UnitTestDbContext>(context);
+
+        int attempts = 0;
+        var trackedEntriesAtStart = new List<int>();
+
+        // Act
+        IResult result = await transactionUnit.ExecuteInTransactionAsync(async cancellationToken =>
+        {
+            attempts++;
+            trackedEntriesAtStart.Add(context.ChangeTracker.Entries().Count());
+
+            context.TestEntities.Add(new TestEntity { Name = "Retried" });
+
+            await transactionUnit.SaveChangesAsync(cancellationToken);
+
+            if (attempts == 1)
+            {
+                throw new TransientTestException();
+            }
+
+            return new Success();
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldBeSuccess();
+
+        Assert.Equal(2, attempts);
+        Assert.All(trackedEntriesAtStart, count => Assert.Equal(0, count));
+
+        await using UnitTestDbContext assertionContext = CreateDbContext();
+
+        Assert.Equal(1, assertionContext.TestEntities.Count(e => e.Name == "Retried"));
+    }
+
+    [Fact]
+    public async Task ExecuteInTransactionAsync_WhenTransientFailureAfterCommit_ReplaysOperationThatAlreadyCommitted()
+    {
+        // Arrange
+        await using UnitTestDbContext context = CreateRetryingDbContext(new FailFirstCommitInterceptor());
+
+        var transactionUnit = new DbContextUnit<UnitTestDbContext>(context);
+
+        int attempts = 0;
+
+        // Act
+        IResult result = await transactionUnit.ExecuteInTransactionAsync(async cancellationToken =>
+        {
+            attempts++;
+
+            context.TestEntities.Add(new TestEntity { Name = "Duplicated" });
+
+            await transactionUnit.SaveChangesAsync(cancellationToken);
+
+            return new Success();
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldBeSuccess();
+
+        Assert.Equal(2, attempts);
+
+        await using UnitTestDbContext assertionContext = CreateDbContext();
+
+        Assert.Equal(2, assertionContext.TestEntities.Count(e => e.Name == "Duplicated"));
     }
 
     [Fact]

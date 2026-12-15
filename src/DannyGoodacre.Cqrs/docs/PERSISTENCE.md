@@ -86,6 +86,17 @@ A standalone `IStateCommand` does not use `ITransactionUnit` or an execution str
 
 Because the strategy replays the whole operation, the handler of an `ITransactedStateCommand`, and every child it calls, can run more than once for one request. Anything that must happen exactly once belongs in a post-commit hook, which runs once, after the commit.
 
+### Failures during commit
+
+If the commit reaches the database but the client then sees a transient error, for example the connection drops before the acknowledgment, the strategy cannot tell that the transaction committed. The unit passes no `verifySucceeded` delegate, so the strategy treats the commit as failed and runs the whole operation again on data that is already committed. A plain insert writes its row twice. A handler that rejects duplicates, such as the example onboarding command, finds its own earlier work and returns `Conflict`, so the caller sees a failure for a request that succeeded, and the post-commit hooks never run. These failures are rare, but retries do not give exactly-once behavior.
+
+To be safe against this, either:
+
+- make the handler idempotent, for example by choosing the key on the client and checking for the row before writing it, so a replay finds its own earlier work and returns the same success; or
+- implement `ITransactionUnit` yourself and pass a `verifySucceeded` delegate to `strategy.ExecuteAsync` that checks whether the transaction committed, as in [Transaction commit failure and the idempotency issue](https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency#transaction-commit-failure-and-the-idempotency-issue).
+
+[`DbContextUnitTests.cs`](../../../tests/DannyGoodacre.Cqrs.EntityFrameworkCore.Tests/DbContextUnitTests.cs) shows both replays: a fault before the commit leaves one row, and a fault after the commit leaves two.
+
 ### Custom implementation
 
 To use a different data store, or change the EF Core behavior, implement `ITransactionUnit` yourself (it extends `IStateUnit`, so one class covers both), using [`DbContextUnit.cs`](../../DannyGoodacre.Cqrs.EntityFrameworkCore/DbContextUnit.cs) as the reference. Your implementation must:
