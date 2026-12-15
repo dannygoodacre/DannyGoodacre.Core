@@ -2,6 +2,16 @@ namespace DannyGoodacre.Results.Tests;
 
 public sealed class ResultExtensionsTryGetValueTests
 {
+    public static TheoryData<IResult<int>> Failures =>
+    [
+        new Canceled<int>(),
+        new Conflict<int>("conflict"),
+        new DomainError<int>("rule"),
+        new InternalError<int>(new Error("fault")),
+        new Invalid<int>(new ValidationState()),
+        new NotFound<int>()
+    ];
+
     [Fact]
     public void TryGetValue_WhenSuccess_ReturnsTrueWithValueAndNoFailure()
     {
@@ -15,7 +25,7 @@ public sealed class ResultExtensionsTryGetValueTests
     }
 
     [Theory]
-    [MemberData(nameof(ResultAssertionExtensionsTests.Failures), MemberType = typeof(ResultAssertionExtensionsTests))]
+    [MemberData(nameof(Failures))]
     public void TryGetValue_WhenFailure_ReturnsFalseWithMappedFailure(IResult<int> result)
     {
         // Act
