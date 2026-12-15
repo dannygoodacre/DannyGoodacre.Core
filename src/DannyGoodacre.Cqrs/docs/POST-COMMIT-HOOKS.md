@@ -103,10 +103,14 @@ The deferred list lives in the service scope, so hooks depend on [one scope per 
 
 ## Transactions the pipeline did not start
 
-The pipeline tracks only the transactions it starts. It cannot defer hooks to one opened with `Database.BeginTransactionAsync` or an ambient `TransactionScope`, because no decorator runs at that commit.
+The pipeline tracks only the transactions it starts. It cannot defer hooks to one opened with `Database.BeginTransactionAsync`, because no decorator runs at that commit.
 
 If hooks are about to run while such a transaction is open, the pipeline logs event 3003 (`PostCommitHookInUnmanagedTransaction`, Warning) and runs them anyway. The hooks then run before the real commit, and still run if that transaction later rolls back. Skipping them instead would hide the problem and lose the side effect.
 
 The pipeline detects the open transaction through [`IStateUnit.HasActiveTransaction`](PERSISTENCE.md#istateunit), and reads it only when hooks are about to run. An `IStateUnit` implementation that does not override it gets no detection. Strict mocks need it set up.
+
+`TransactionScope` is not supported: the pipeline neither detects an ambient one nor logs event 3003 for it.
+
+Inside a transaction the application opened, the application owns the commit. A failed command's changes are not rolled back for it, so check every result and roll back on failure. See [Transactions you open yourself](PERSISTENCE.md#transactions-you-open-yourself).
 
 To keep hook timing correct, start transactions through an `ITransactedStateCommand`.

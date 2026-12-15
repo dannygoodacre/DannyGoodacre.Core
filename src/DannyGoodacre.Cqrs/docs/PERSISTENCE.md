@@ -66,9 +66,15 @@ Outside a transaction, a failed child `IStateCommand` is not rolled back. The st
 
 The example tests in [`OnboardCustomerPipelineTests.cs`](../../../tests/DannyGoodacre.Cqrs.Examples.Tests/OnboardCustomerPipelineTests.cs) prove this on SQLite. In `HandleAsync_WhenAllStepsSucceed_CommitsOneTransactionAndThenSendsEmail`, onboarding calls `SaveChangesAsync` twice, but only one transaction starts and commits. In `HandleAsync_WhenPlanDoesNotExist_RollsBackTheSavedCustomer`, the child command sends `INSERT INTO "Customers"`, and after the rollback the table is empty.
 
+### Transactions you open yourself
+
+If the application opens a transaction with `Database.BeginTransactionAsync`, the unit sees it and runs the operations of `ITransactedStateCommand`s inside it, as in step 3 above. With a retrying strategy, open it inside `Database.CreateExecutionStrategy().ExecuteAsync`, or the unit's `SaveChangesAsync` throws and the pipeline returns `InternalError`.
+
+The application owns the commit of such a transaction. The pipeline does not roll it back for you, and it does not clear the change tracker, so a failed command's changes are still tracked and your own save and commit write them. Check every result, and roll back when one fails. Only transactions on the `DbContext` are detected; an ambient `System.Transactions.TransactionScope` is not supported.
+
 ## Execution strategy retries
 
-With `EnableRetryOnFailure`, EF Core uses a retrying execution strategy that repeats an operation after a transient fault. Such a strategy does not allow a transaction that you open directly: `BeginTransactionAsync` outside the strategy throws `InvalidOperationException`. The whole transaction must run inside `IExecutionStrategy.ExecuteAsync`.
+With `EnableRetryOnFailure`, EF Core uses a retrying execution strategy that repeats an operation after a transient fault. Such a strategy does not allow a transaction that you open directly. `BeginTransactionAsync` outside the strategy succeeds, but the first operation run in that transaction, for example `SaveChangesAsync`, throws `InvalidOperationException`. The whole transaction must run inside `IExecutionStrategy.ExecuteAsync`.
 
 That is why `ITransactionUnit` receives the work as a delegate. The unit gets the strategy from `DbContext.Database.CreateExecutionStrategy()` and, inside `strategy.ExecuteAsync`, opens the transaction, runs the operation, and commits. After a transient fault it clears the change tracker, and the strategy runs the whole operation again, including the handler and every child command.
 
