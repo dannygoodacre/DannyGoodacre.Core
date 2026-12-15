@@ -58,7 +58,8 @@ public static class ServiceCollectionExtensions
     /// type is a handler, a post-commit hook, or a validator whose only type parameter is not the request type; a
     /// request has more than one handler, of any handler interface, in this call or with an earlier one; a validator or
     /// post-commit hook derives from a non-abstract one of the same interface; a post-commit hook targets a command
-    /// that is not a state command; or a post-commit hook has no registered handler with a matching signature.
+    /// that is not a state command; a post-commit hook has no registered handler with a matching signature; a closed
+    /// validator is for an interface or abstract request type; or a validator has no registered handler for its request.
     /// </exception>
     // ReSharper disable once MoveToExtensionBlock - The <c>params</c> array caused a nullability warning
     // (CS8620) in callers in other assemblies, although the arguments are not null.
@@ -94,6 +95,8 @@ public static class ServiceCollectionExtensions
                 "hook"),
             .. FindHooksForPlainCommands(hooks),
             .. services.FindUnmatchedHooks(hooks, handlers),
+            .. FindValidatorsOfBaseRequests(validators),
+            .. services.FindUnmatchedValidators(validators, handlers),
         ];
 
         if (problems.Length > 0)
@@ -312,7 +315,51 @@ public static class ServiceCollectionExtensions
                     $"{string.Join(", ", unmatchedHooks)}. Register the handler in this call to {nameof(AddCqrsHandlers)} or an earlier one.";
             }
         }
+
+        private IEnumerable<string> FindUnmatchedValidators(Registration[] validators, Registration[] handlers)
+        {
+            var requestsWithHandlers = services
+                .Select(d => d.ServiceType)
+                .Concat(handlers.Select(h => h.Service))
+                .Where(t => IsCommandHandlerInterface(t) || IsQueryHandlerInterface(t))
+                .Select(t => t.GetGenericArguments()[0])
+                .ToHashSet();
+
+            var unmatched = validators
+                .Where(v => v.Service.IsConstructedGenericType)
+                .Where(v => !IsBaseRequest(v.Service.GetGenericArguments()[0]))
+                .Where(v => !requestsWithHandlers.Contains(v.Service.GetGenericArguments()[0]))
+                .Select(v => $"{TypeNameFormatter.Format(v.Implementation)} (needs a handler for {TypeNameFormatter.Format(v.Service.GetGenericArguments()[0])})")
+                .Distinct()
+                .ToList();
+
+            if (unmatched.Count > 0)
+            {
+                yield return
+                    $"The following validators have no handler for their request, so they would never run: {string.Join(", ", unmatched)}. " +
+                    $"Register the handler in this call to {nameof(AddCqrsHandlers)} or an earlier one.";
+            }
+        }
     }
+
+    // The container does not apply variance, so IValidator<IBase> is never resolved for a request derived from IBase.
+    private static IEnumerable<string> FindValidatorsOfBaseRequests(Registration[] validators)
+    {
+        var bases = validators
+            .Where(v => v.Service.IsConstructedGenericType && IsBaseRequest(v.Service.GetGenericArguments()[0]))
+            .Select(v => $"{TypeNameFormatter.Format(v.Implementation)} (validates {TypeNameFormatter.Format(v.Service.GetGenericArguments()[0])})")
+            .Distinct()
+            .ToList();
+
+        if (bases.Count > 0)
+        {
+            yield return
+                $"The following validators are for an interface or abstract request type, so they would never run: {string.Join(", ", bases)}. " +
+                "Make each an open generic validator, as in V<TRequest> : IValidator<TRequest> where TRequest : <base type>.";
+        }
+    }
+
+    private static bool IsBaseRequest(Type request) => request.IsInterface || request.IsAbstract;
 
     // Private, so only the decorators can resolve a bare handler.
     private sealed class InnerHandlerKey;
