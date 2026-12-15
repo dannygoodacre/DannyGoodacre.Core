@@ -123,6 +123,10 @@ public sealed class ServiceCollectionExtensionsTests
             => validationState.AddError("Group", new ValidationError("Rejected by the group validator.", "Invalid"));
     }
 
+    public interface INamedCommand : ICommand;
+
+    public abstract class BaseNamedCommand : ICommand;
+
     public sealed class GenericCommand<T> : ICommand;
 
     public abstract class GenericCommandHandler<T> : ICommandHandler<GenericCommand<T>>
@@ -1040,6 +1044,61 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Contains("PlainCommandHook", exception.Message);
         Assert.Equal(servicesBefore, _services.Count);
     }
+
+    [Theory]
+    [InlineData(typeof(INamedCommand), "INamedCommand")]
+    [InlineData(typeof(BaseNamedCommand), "BaseNamedCommand")]
+    public void AddCqrsHandlers_WhenValidatorIsForInterfaceOrAbstractRequest_ThrowsSuggestingOpenGenericValidator(
+        Type requestType,
+        string requestName)
+    {
+        // Arrange
+        AssemblyBuilder assembly = CreateAssembly(
+            "BaseRequestValidator",
+            new EmittedClass("BaseRequestValidator", Implements: typeof(IValidator<>).MakeGenericType(requestType)));
+
+        int servicesBefore = _services.Count;
+
+        // Act & Assert
+        var exception = Assert.Throws<InvalidOperationException>(() => _services.AddCqrsHandlers(assembly));
+
+        Assert.Contains($"BaseRequestValidator (validates {requestName})", exception.Message);
+        Assert.Contains("V<TRequest> : IValidator<TRequest>", exception.Message);
+        Assert.Equal(servicesBefore, _services.Count);
+    }
+
+    [Fact]
+    public void AddCqrsHandlers_WhenValidatorHasNoHandlerForItsRequest_ThrowsNamingIt()
+    {
+        // Arrange
+        AssemblyBuilder assembly = CreateAssembly(
+            "ValidatorWithoutHandler",
+            new EmittedClass("OrphanValidator", Implements: typeof(IValidator<OrphanCommand>)));
+
+        // Act & Assert
+        var exception = Assert.Throws<InvalidOperationException>(() => _services.AddCqrsHandlers(assembly));
+
+        Assert.Contains("OrphanValidator (needs a handler for OrphanCommand)", exception.Message);
+    }
+
+    [Fact]
+    public void AddCqrsHandlers_WhenValidatorsHandlerIsFromEarlierCall_Registers()
+    {
+        // Arrange
+        _services.AddCqrsHandlers(typeof(GroupedCommandHandler).Assembly);
+
+        AssemblyBuilder assembly = CreateAssembly(
+            "ValidatorOfEarlierHandler",
+            new EmittedClass("LaterValidator", Implements: typeof(IValidator<GroupedCommand>)));
+
+        // Act
+        _services.AddCqrsHandlers(assembly);
+
+        // Assert
+        Assert.Contains(_services, d => d.ServiceType == typeof(IValidator<GroupedCommand>) && d.ImplementationType!.Name == "LaterValidator");
+    }
+
+    public sealed class OrphanCommand : ICommand;
 
     private sealed record EmittedClass(string Name, Type? Implements = null, string? BaseName = null, Type? BaseType = null);
 
