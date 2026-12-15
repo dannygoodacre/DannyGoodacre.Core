@@ -41,4 +41,4 @@ The solution is [`DannyGoodacre.Core.slnx`](./DannyGoodacre.Core.slnx), with the
 
 ## License
 
-[LGPL-3.0-or-later](./LICENSE).
+[MIT](./LICENSE).

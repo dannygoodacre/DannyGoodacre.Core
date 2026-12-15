@@ -12,7 +12,7 @@
         <Copyright>Copyright (c) Danny Goodacre</Copyright>
         <PackageProjectUrl>https://github.com/dannygoodacre/DannyGoodacre.Core</PackageProjectUrl>
         <RepositoryUrl>https://github.com/dannygoodacre/DannyGoodacre.Core</RepositoryUrl>
-        <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <IncludeSymbols>true</IncludeSymbols>
         <SymbolPackageFormat>snupkg</SymbolPackageFormat>
