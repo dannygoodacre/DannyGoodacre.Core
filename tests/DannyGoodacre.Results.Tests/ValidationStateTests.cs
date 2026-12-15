@@ -212,6 +212,44 @@ public sealed class ValidationStateTests
     }
 
     [Fact]
+    public void Errors_ViewReadBeforeAddError_IsUnchangedAfterwards()
+    {
+        // Arrange
+        var state = new ValidationState();
+
+        state.AddError("A", new ValidationError("a1", "Invalid"));
+
+        var view = state.Errors;
+
+        // Act
+        state.AddError("A", new ValidationError("a2", "Invalid"));
+        state.AddError("B", new ValidationError("b1", "Invalid"));
+
+        // Assert
+        Assert.Single(view);
+        Assert.Single(view["A"]);
+        Assert.Equal(2, state.Errors["A"].Count);
+    }
+
+    [Fact]
+    public void Errors_EnumeratingWhileAdding_DoesNotThrow()
+    {
+        // Arrange
+        var state = new ValidationState();
+
+        state.AddError("A", new ValidationError("a1", "Invalid"));
+
+        // Act
+        foreach (var _ in state.Errors["A"])
+        {
+            state.AddError("A", new ValidationError("a2", "Invalid"));
+        }
+
+        // Assert
+        Assert.Equal(2, state.Errors["A"].Count);
+    }
+
+    [Fact]
     public void AddError_WithValidationError_KeepsCodeAndArguments()
     {
         var state = new ValidationState();

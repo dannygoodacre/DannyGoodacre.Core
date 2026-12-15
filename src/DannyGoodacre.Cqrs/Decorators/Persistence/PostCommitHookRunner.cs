@@ -24,11 +24,11 @@ internal static class PostCommitHookRunner
             }
             catch (OperationCanceledException)
             {
-                logger.LogPostCommitHookCanceledMidExecution(commandName);
+                logger.LogPostCommitHookCanceledMidExecution(commandName, TypeNameFormatter.Format(hook!.GetType()));
             }
             catch (Exception ex)
             {
-                logger.LogPostCommitFaulted(commandName, ex);
+                logger.LogPostCommitHookFaulted(commandName, TypeNameFormatter.Format(hook!.GetType()), ex);
             }
         }
     }

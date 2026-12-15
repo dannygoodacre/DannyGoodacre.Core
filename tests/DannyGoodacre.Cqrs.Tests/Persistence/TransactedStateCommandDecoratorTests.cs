@@ -244,7 +244,7 @@ public sealed class TransactedStateCommandDecoratorTests
         // The data is committed, so a hook failure does not change the result.
         result.ShouldBeSuccess();
 
-        var faultLog = _transactedStateCommandContext.LogCollector.ShouldHaveLogged(CqrsLogEvent.PostCommitFaulted, LogLevel.Error);
+        var faultLog = _transactedStateCommandContext.LogCollector.ShouldHaveLogged(CqrsLogEvent.PostCommitHookFaulted, LogLevel.Error);
 
         Assert.Equal(hookException, faultLog.Exception);
     }
