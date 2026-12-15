@@ -11,8 +11,10 @@ public sealed class CommandLoggingDecoratorTests
     {
         public Mock<ICommandHandler<TCommand, TResult>> InnerMock { get; } = new(mockBehavior);
 
+        public PostCommitScope PostCommitScope { get; } = new();
+
         public ICommandHandler<TCommand, TResult> CreatePipeline()
-            => new CommandLoggingDecorator<TCommand, TResult>(InnerMock.Object, Logger);
+            => new CommandLoggingDecorator<TCommand, TResult>(InnerMock.Object, Logger, PostCommitScope);
     }
 
     private readonly CommandLoggingTestContext<TestCommand, string> _context = new(MockBehavior.Strict);
@@ -164,5 +166,31 @@ public sealed class CommandLoggingDecoratorTests
 
         Assert.Equal(expectedException, faultLog.Exception);
         Assert.Matches(@"threw an exception after \d+\.\dms$", faultLog.Message);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task HandleAsync_WhenInnerHandlerFails_DoomsOnlyATransactionInProgress(bool inTransaction, bool expectedDoomed)
+    {
+        // Arrange
+        var command = new TestCommand();
+
+        _context.InnerMock
+            .Setup(x => x.HandleAsync(command, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Conflict<string>("Failed"));
+
+        if (inTransaction)
+        {
+            _context.PostCommitScope.Begin();
+        }
+
+        var pipeline = _context.CreatePipeline();
+
+        // Act
+        await pipeline.HandleAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(expectedDoomed, _context.PostCommitScope.IsDoomed);
     }
 }

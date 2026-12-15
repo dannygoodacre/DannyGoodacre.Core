@@ -155,7 +155,7 @@ public sealed class GetCustomerQueryHandler(ICustomerRepository customerReposito
 
 ## ITransactedStateCommand
 
-`ITransactedStateCommand` marks a command that runs inside one explicit database transaction. Use it for a workflow that calls child commands and queries: if one step fails, every step's changes roll back. The transaction decorator runs the handler and then `SaveChangesAsync` inside `ITransactionUnit.ExecuteInTransactionAsync`, which commits on success and rolls back on failure. After the commit it runs the deferred hooks of child commands, then its own.
+`ITransactedStateCommand` marks a command that runs inside one explicit database transaction. Use it for a workflow that calls child commands and queries. A transacted command succeeds or fails as a whole: if any child command fails, for any reason including validation, nothing is committed. The transaction decorator runs the handler and then `SaveChangesAsync` inside `ITransactionUnit.ExecuteInTransactionAsync`, which commits on success and rolls back on failure. After the commit it runs the deferred hooks of child commands, then its own.
 
 Child state commands save inside the outer transaction rather than opening their own; [Nested transactions](PERSISTENCE.md#nested-transactions) explains how.
 
@@ -220,3 +220,14 @@ The handler returns the first failure it receives. How depends on the result typ
 | `IResult<TOut>` | `IResult<TIn>` | Return `childResult.MapFailure<TOut>()`. |
 
 In the onboarding handler, a duplicate email reaches the caller as the child's `Conflict<Guid>`, and a missing plan as `NotFound<Guid>`. Either way the transaction decorator sees the failure and rolls back, without the handler knowing about the transaction.
+
+Do not handle a child command's failure and carry on. A transacted command succeeds or fails as a whole: if any child command fails, for any reason including validation, nothing is committed. The pipeline guarantees the rollback, but not the error the caller sees: if the handler carries on, the outermost command returns a generic `InternalError` instead of the parent's result, and the child's own failure appears only in the child's log entry. Returning the child's failure is the handler's job. A failed child query does not count. To choose between steps, check first, for example with a query, and send only the command that should succeed. A step whose failure must not undo the rest belongs outside the transaction. Outside a transaction, a failed child `IStateCommand`'s changes stay tracked in the shared `DbContext`, and the next save in that scope writes them, so return its failure there too. See [Nested transactions](PERSISTENCE.md#nested-transactions).
+
+### Best practices
+
+- **Use it only when steps must commit together.** Choose `ITransactedStateCommand` when a workflow runs several child commands or saves that must all succeed or all roll back, or when a later step needs values the database generated in an earlier save. For a single change, use `IStateCommand`.
+- **Validate before the transaction.** Give the outer command a validator that reuses its children's rules, as onboarding does, so invalid input fails before the transaction opens.
+- **Return every child command failure.** Use the table in [Return a child result](#return-a-child-result), so the caller sees the child's error instead of a generic `InternalError`.
+- **Decide before you act.** Read with a query, then send only the command that should succeed. Do not send a command expecting it may fail and recover from its failure. A check does not stop a concurrent request from changing the data before your save, so keep the database constraint as well: if the save then violates it, the command fails with `InternalError` and nothing is committed.
+- **Keep side effects in post-commit hooks.** The handler can run more than once on a retry, and nothing outside the database rolls back with the transaction, so send emails and call other services from a hook. See [Handlers that can run more than once](PERSISTENCE.md#handlers-that-can-run-more-than-once).
+- **Send children through injected handlers, one at a time.** Child handlers from the same scope join the transaction; a child sent in another scope commits on its own. See [Scopes and service lifetimes](ARCHITECTURE.md#scopes-and-service-lifetimes).

@@ -42,4 +42,6 @@ The units are registered for a single `DbContext` type. Calling `AddEntityFramew
 
 Clearing the change tracker discards the entities from the failed steps, so a later use of the same `DbContext` in the scope cannot save them by accident.
 
+The table describes the outermost call. A nested call runs inside the open transaction and neither commits nor rolls back. A transacted command succeeds or fails as a whole: if any child command fails, for any reason including validation, nothing is committed. The outermost command rolls back and returns `InternalError`, even if its handler carried on. A failed child query does not count. See [Nested transactions](../DannyGoodacre.Cqrs/docs/PERSISTENCE.md#nested-transactions).
+
 For a data store other than EF Core, implement the two interfaces yourself, using [`DbContextUnit.cs`](DbContextUnit.cs) as the reference. See [Custom implementation](../DannyGoodacre.Cqrs/docs/PERSISTENCE.md#custom-implementation).

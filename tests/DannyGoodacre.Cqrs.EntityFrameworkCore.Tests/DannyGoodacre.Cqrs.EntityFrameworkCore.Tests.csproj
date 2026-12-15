@@ -26,6 +26,7 @@
     
     <ItemGroup>
       <ProjectReference Include="..\..\src\DannyGoodacre.Cqrs.EntityFrameworkCore\DannyGoodacre.Cqrs.EntityFrameworkCore.csproj" />
+      <ProjectReference Include="..\..\src\DannyGoodacre.Cqrs.Testing\DannyGoodacre.Cqrs.Testing.csproj" />
       <ProjectReference Include="..\..\src\DannyGoodacre.Testing\DannyGoodacre.Testing.csproj" />
     </ItemGroup>
 

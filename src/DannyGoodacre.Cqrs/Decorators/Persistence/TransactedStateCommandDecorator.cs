@@ -44,6 +44,11 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
                     return innerResult;
                 }
 
+                if (isOutermost && postCommitScope.IsDoomed)
+                {
+                    return new InternalError(new Error(PostCommitScope.DoomedMessage));
+                }
+
                 await transactionUnit.SaveChangesAsync(ct);
 
                 return innerResult;
@@ -138,6 +143,11 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
                 if (innerResult.IsFailure)
                 {
                     return innerResult;
+                }
+
+                if (isOutermost && postCommitScope.IsDoomed)
+                {
+                    return new InternalError<TResult>(new Error(PostCommitScope.DoomedMessage));
                 }
 
                 await transactionUnit.SaveChangesAsync(ct);
