@@ -86,7 +86,7 @@ The pipeline never throws to the caller. The innermost decorator that catches an
 | Handler, save, or commit of an `ITransactedStateCommand` | `OperationCanceledException`, caller's token canceled | `Canceled` | `TransactionCanceled` (4001) |
 | Handler, save, or commit of an `ITransactedStateCommand` | Any other exception | `InternalError` | `TransactionFaulted` (4002) |
 | Post-commit hook | `OperationCanceledException` | Unchanged | `PostCommitHookCanceledMidExecution` (3001) |
-| Post-commit hook | Any other exception | Unchanged | `PostCommitFaulted` (3002) |
+| Post-commit hook | Any other exception | Unchanged | `PostCommitHookFaulted` (3002) |
 
 An `OperationCanceledException` becomes `Canceled` only if the caller's token is canceled. Otherwise, for example after an `HttpClient` timeout, it is an unexpected fault and becomes `InternalError`.
 
@@ -102,12 +102,12 @@ Every log entry uses an event ID from `CqrsLogEvent` and the request type as its
 | 1004 | `RequestFailed` | Warning | The request returned a failure result. The message includes the elapsed time and the result. |
 | 1005 | `RequestCanceledMidExecution` | Warning | The request was canceled while running. The message includes the elapsed time. |
 | 1006 | `RequestFaulted` | Error | The request threw an exception. The message includes the elapsed time. |
-| 1007 | `RequestValidationFailed` | Warning | A validator reported errors. The message includes the `ValidationState`. |
+| 1007 | `RequestValidationFailed` | Warning | A validator reported errors. The message carries no errors; the 1004 entry that follows has them. |
 | 2001 | `SaveChangesCanceled` | Warning | The save was canceled. |
 | 2002 | `SaveChangesFaulted` | Error | The save threw an exception. |
-| 3001 | `PostCommitHookCanceledMidExecution` | Warning | A hook threw `OperationCanceledException`. |
-| 3002 | `PostCommitFaulted` | Error | A hook threw an exception. Monitor this event for lost side effects. |
-| 3003 | `PostCommitHookInUnmanagedTransaction` | Warning | Hooks ran inside a transaction that the pipeline did not start. |
+| 3001 | `PostCommitHookCanceledMidExecution` | Warning | A hook threw `OperationCanceledException`. The message names the hook. |
+| 3002 | `PostCommitHookFaulted` | Error | A hook threw an exception. The message names the hook. Monitor this event for lost side effects. |
+| 3003 | `PostCommitHookInUnmanagedTransaction` | Warning | The pipeline runs hooks inside a transaction that the pipeline did not start. |
 | 4001 | `TransactionCanceled` | Warning | The transaction was canceled. |
 | 4002 | `TransactionFaulted` | Error | The transaction threw an exception. |
 

@@ -316,7 +316,7 @@ public sealed class StateCommandDecoratorTests
         // The data is committed, so a hook failure does not change the result.
         result.ShouldBeSuccess();
 
-        var faultLog = _stateCommandContext.LogCollector.ShouldHaveLogged(CqrsLogEvent.PostCommitFaulted, LogLevel.Error);
+        var faultLog = _stateCommandContext.LogCollector.ShouldHaveLogged(CqrsLogEvent.PostCommitHookFaulted, LogLevel.Error);
 
         Assert.Equal(hookException, faultLog.Exception);
     }

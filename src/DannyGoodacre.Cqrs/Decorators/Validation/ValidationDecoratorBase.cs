@@ -34,7 +34,7 @@ internal abstract class ValidationDecoratorBase<TRequest>(
             return await next(cancellationToken);
         }
 
-        logger.LogRequestValidationFailed(RequestName, validationState);
+        logger.LogRequestValidationFailed(RequestName);
 
         return new Invalid(validationState);
     }
@@ -72,7 +72,7 @@ internal abstract class ValidationDecoratorBase<TRequest, TResult>(
             return await next(cancellationToken);
         }
 
-        logger.LogRequestValidationFailed(RequestName, validationState);
+        logger.LogRequestValidationFailed(RequestName);
 
         return new Invalid<TResult>(validationState);
     }

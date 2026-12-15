@@ -42,10 +42,10 @@ public enum CqrsLogEvent
     PostCommitHookCanceledMidExecution = 3001,
 
     /// <summary>A post-commit hook threw an exception. Logged at <c>Error</c> with the exception.</summary>
-    PostCommitFaulted = 3002,
+    PostCommitHookFaulted = 3002,
 
     /// <summary>
-    /// Post-commit hooks ran inside a transaction that the pipeline did not start, so they ran before that
+    /// The pipeline runs post-commit hooks inside a transaction that it did not start, so they run before that
     /// transaction commits. Logged at <c>Warning</c>.
     /// </summary>
     PostCommitHookInUnmanagedTransaction = 3003,
