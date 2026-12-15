@@ -56,6 +56,8 @@ A validator implements `IValidator<TRequest>`. `AddCqrsHandlers` registers valid
 
 `Validate` is synchronous, so checks that need the database belong in the handler instead.
 
+A closed validator must be for a concrete request type that has a handler, in the same call to `AddCqrsHandlers` or an earlier one. The container does not match `IValidator<IBase>` to a request derived from `IBase`, so a validator of an interface or abstract request type, or of a request with no handler, would never run; `AddCqrsHandlers` throws at startup instead. To validate every request that implements an interface, use an open generic validator.
+
 To share rules between validators, derive them from an abstract base class. A validator derived from a non-abstract one is registered alongside it, so the base's rules would run twice and report each error twice; `AddCqrsHandlers` throws at startup instead. Make the base abstract to keep one validator with both sets of rules, or remove the inheritance to run them as separate validators. To reuse the base's rules for several requests, make it an abstract generic base and derive a closed validator for each request, as `ListQueryValidator<TItem>` does below.
 
 ### Open generic validators

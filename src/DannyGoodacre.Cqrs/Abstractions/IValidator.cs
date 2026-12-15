@@ -6,7 +6,7 @@ namespace DannyGoodacre.Cqrs;
 /// Defines input validation rules for an incoming <see cref="IRequest"/> prior to pipeline execution.
 /// </summary>
 /// <typeparam name="TRequest">The type of request being validated.</typeparam>
-public interface IValidator<in TRequest> where TRequest : IRequest
+public interface IValidator<TRequest> where TRequest : IRequest
 {
     /// <summary>
     /// Validates the state of the request and records errors into <paramref name="validationState"/>.
