@@ -68,9 +68,10 @@ public sealed class CqrsTestHost : IAsyncDisposable
             command.GetType(),
             static type => CreateDispatcher<Func<IServiceProvider, ICommand, CancellationToken, Task<IResult>>>(nameof(HandleCommandAsync), type));
 
-        await using AsyncServiceScope scope = _provider.CreateAsyncScope();
+        AsyncServiceScope scope = _provider.CreateAsyncScope();
+        await using var _ = scope.ConfigureAwait(false);
 
-        return await dispatch(scope.ServiceProvider, command, cancellationToken);
+        return await dispatch(scope.ServiceProvider, command, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -89,9 +90,10 @@ public sealed class CqrsTestHost : IAsyncDisposable
             command.GetType(),
             static type => CreateDispatcher<Func<IServiceProvider, ICommand<TResult>, CancellationToken, Task<IResult<TResult>>>>(nameof(HandleCommandAsync), type, typeof(TResult)));
 
-        await using AsyncServiceScope scope = _provider.CreateAsyncScope();
+        AsyncServiceScope scope = _provider.CreateAsyncScope();
+        await using var _ = scope.ConfigureAwait(false);
 
-        return await dispatch(scope.ServiceProvider, command, cancellationToken);
+        return await dispatch(scope.ServiceProvider, command, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -110,9 +112,10 @@ public sealed class CqrsTestHost : IAsyncDisposable
             query.GetType(),
             static type => CreateDispatcher<Func<IServiceProvider, IQuery<TResult>, CancellationToken, Task<IResult<TResult>>>>(nameof(HandleQueryAsync), type, typeof(TResult)));
 
-        await using AsyncServiceScope scope = _provider.CreateAsyncScope();
+        AsyncServiceScope scope = _provider.CreateAsyncScope();
+        await using var _ = scope.ConfigureAwait(false);
 
-        return await dispatch(scope.ServiceProvider, query, cancellationToken);
+        return await dispatch(scope.ServiceProvider, query, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

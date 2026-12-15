@@ -364,19 +364,19 @@ public static class FunctionalResultExtensions
 
     private static async Task<IResult<TOut>> MapAsyncCore<T, TOut>(IResult<T> result, Func<T, Task<TOut>> map)
         => result is ISuccessValue<T> { Value: var value }
-            ? new Success<TOut>(await map(value))
+            ? new Success<TOut>(await map(value).ConfigureAwait(false))
             : result.MapFailure<TOut>();
 
     private static async Task<IResult<TOut>> BindAsyncCore<T, TOut>(IResult<T> result, Func<T, Task<IResult<TOut>>> bind)
         => result is ISuccessValue<T> { Value: var value }
-            ? await bind(value)
+            ? await bind(value).ConfigureAwait(false)
             : result.MapFailure<TOut>();
 
     private static async Task<IResult<T>> TapAsyncCore<T>(IResult<T> result, Func<T, Task> action)
     {
         if (result is ISuccessValue<T> { Value: var value })
         {
-            await action(value);
+            await action(value).ConfigureAwait(false);
         }
 
         return result;
@@ -386,18 +386,18 @@ public static class FunctionalResultExtensions
         IResult<T> result,
         Func<T, Task<bool>> predicate,
         Func<T, IResult<T>> onFailure)
-        => result is ISuccessValue<T> { Value: var value } && !await predicate(value)
+        => result is ISuccessValue<T> { Value: var value } && !await predicate(value).ConfigureAwait(false)
             ? onFailure(value)
             : result;
 
     private static async Task<IResult> ThenAsyncCore<T>(IResult<T> result, Func<T, Task<IResult>> next)
         => result is ISuccessValue<T> { Value: var value }
-            ? await next(value)
+            ? await next(value).ConfigureAwait(false)
             : result;
 
     private static async Task<TOut> AwaitThen<T, TOut>(Task<IResult<T>> resultTask, Func<IResult<T>, TOut> next)
-        => next(await resultTask);
+        => next(await resultTask.ConfigureAwait(false));
 
     private static async Task<TOut> AwaitThenAsync<T, TOut>(Task<IResult<T>> resultTask, Func<IResult<T>, Task<TOut>> next)
-        => await next(await resultTask);
+        => await next(await resultTask.ConfigureAwait(false)).ConfigureAwait(false);
 }

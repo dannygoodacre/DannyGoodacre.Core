@@ -52,6 +52,8 @@ public async Task<IResult<Guid>> PayAsync(Guid orderId, CancellationToken cancel
 
 A failed step skips the rest of the chain. The step lambdas capture the `CancellationToken`, so the methods take none. As with `Map` and `Bind`, an exception thrown by a step or by the awaited task is not caught. A `null` result, task, or step throws `ArgumentNullException` when the method is called, before a task is returned, even when the result is a failure.
 
+The async methods do not resume on the caller's `SynchronizationContext`, so a step can run on a thread-pool thread. Do not touch UI elements or rely on the caller's context in a step. Data that flows with the execution context, such as `AsyncLocal` values, is unaffected.
+
 ### Lambdas that need a return type
 
 The compiler cannot always infer `TOut` from the records a `Bind` or `BindAsync` lambda returns, and reports `CS0411`. Give the lambda an explicit return type when it:

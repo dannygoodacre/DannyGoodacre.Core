@@ -33,7 +33,7 @@ public sealed class DbContextUnit<TDbContext>(TDbContext context) : ITransaction
     {
         if (context.Database.CurrentTransaction is not null)
         {
-            return await operation(cancellationToken);
+            return await operation(cancellationToken).ConfigureAwait(false);
         }
 
         IExecutionStrategy strategy = context.Database.CreateExecutionStrategy();
@@ -42,20 +42,21 @@ public sealed class DbContextUnit<TDbContext>(TDbContext context) : ITransaction
             state: (context, operation),
             operation: async (dbContext, state, innerCancellationToken) =>
             {
-                await using IDbContextTransaction transaction =
-                    await dbContext.Database.BeginTransactionAsync(innerCancellationToken);
+                IDbContextTransaction transaction =
+                    await dbContext.Database.BeginTransactionAsync(innerCancellationToken).ConfigureAwait(false);
+                await using var _ = transaction.ConfigureAwait(false);
 
                 try
                 {
-                    TResultWrapper result = await state.operation(innerCancellationToken);
+                    TResultWrapper result = await state.operation(innerCancellationToken).ConfigureAwait(false);
 
                     if (result.IsSuccess)
                     {
-                        await transaction.CommitAsync(innerCancellationToken);
+                        await transaction.CommitAsync(innerCancellationToken).ConfigureAwait(false);
                     }
                     else
                     {
-                        await transaction.RollbackAsync(innerCancellationToken);
+                        await transaction.RollbackAsync(innerCancellationToken).ConfigureAwait(false);
                         state.context.ChangeTracker.Clear();
                     }
 
@@ -68,6 +69,6 @@ public sealed class DbContextUnit<TDbContext>(TDbContext context) : ITransaction
                 }
             },
             verifySucceeded: null,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
     }
 }

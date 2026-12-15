@@ -19,7 +19,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
     {
         if (command is not ITransactedStateCommand)
         {
-            return await inner.HandleAsync(command, cancellationToken);
+            return await inner.HandleAsync(command, cancellationToken).ConfigureAwait(false);
         }
 
         bool isOutermost = !postCommitScope.IsInTransaction;
@@ -37,7 +37,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
                     postCommitScope.Begin();
                 }
 
-                var innerResult = await inner.HandleAsync(command, ct);
+                var innerResult = await inner.HandleAsync(command, ct).ConfigureAwait(false);
 
                 if (innerResult.IsFailure)
                 {
@@ -49,10 +49,10 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
                     return new InternalError(new Error(PostCommitScope.DoomedMessage));
                 }
 
-                await transactionUnit.SaveChangesAsync(ct);
+                await transactionUnit.SaveChangesAsync(ct).ConfigureAwait(false);
 
                 return innerResult;
-            }, cancellationToken);
+            }, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -89,7 +89,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
 
         foreach (Func<Task> runDeferredHooks in deferredHooks)
         {
-            await runDeferredHooks();
+            await runDeferredHooks().ConfigureAwait(false);
         }
 
         await PostCommitHookRunner.RunOrDeferAsync(
@@ -97,7 +97,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
             _postCommitHooks,
             (hook, ct) => hook.AfterCommitAsync(command, result, ct),
             logger,
-            CommandName);
+            CommandName).ConfigureAwait(false);
 
         return result;
     }
@@ -120,7 +120,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
     {
         if (command is not ITransactedStateCommand)
         {
-            return await inner.HandleAsync(command, cancellationToken);
+            return await inner.HandleAsync(command, cancellationToken).ConfigureAwait(false);
         }
 
         bool isOutermost = !postCommitScope.IsInTransaction;
@@ -138,7 +138,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
                     postCommitScope.Begin();
                 }
 
-                var innerResult = await inner.HandleAsync(command, ct);
+                var innerResult = await inner.HandleAsync(command, ct).ConfigureAwait(false);
 
                 if (innerResult.IsFailure)
                 {
@@ -150,10 +150,10 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
                     return new InternalError<TResult>(new Error(PostCommitScope.DoomedMessage));
                 }
 
-                await transactionUnit.SaveChangesAsync(ct);
+                await transactionUnit.SaveChangesAsync(ct).ConfigureAwait(false);
 
                 return innerResult;
-            }, cancellationToken);
+            }, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -190,7 +190,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
 
         foreach (Func<Task> runDeferredHooks in deferredHooks)
         {
-            await runDeferredHooks();
+            await runDeferredHooks().ConfigureAwait(false);
         }
 
         await PostCommitHookRunner.RunOrDeferAsync(
@@ -198,7 +198,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
             _postCommitHooks,
             (hook, ct) => hook.AfterCommitAsync(command, result, ct),
             logger,
-            CommandName);
+            CommandName).ConfigureAwait(false);
 
         return result;
     }

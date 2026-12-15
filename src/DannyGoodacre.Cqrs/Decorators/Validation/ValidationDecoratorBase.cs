@@ -19,7 +19,7 @@ internal abstract class ValidationDecoratorBase<TRequest>(
     {
         if (_validators.Length == 0)
         {
-            return await next(cancellationToken);
+            return await next(cancellationToken).ConfigureAwait(false);
         }
 
         var validationState = new ValidationState();
@@ -31,7 +31,7 @@ internal abstract class ValidationDecoratorBase<TRequest>(
 
         if (!validationState.HasErrors)
         {
-            return await next(cancellationToken);
+            return await next(cancellationToken).ConfigureAwait(false);
         }
 
         logger.LogRequestValidationFailed(RequestName);
@@ -57,7 +57,7 @@ internal abstract class ValidationDecoratorBase<TRequest, TResult>(
     {
         if (_validators.Length == 0)
         {
-            return await next(cancellationToken);
+            return await next(cancellationToken).ConfigureAwait(false);
         }
 
         var validationState = new ValidationState();
@@ -69,7 +69,7 @@ internal abstract class ValidationDecoratorBase<TRequest, TResult>(
 
         if (!validationState.HasErrors)
         {
-            return await next(cancellationToken);
+            return await next(cancellationToken).ConfigureAwait(false);
         }
 
         logger.LogRequestValidationFailed(RequestName);

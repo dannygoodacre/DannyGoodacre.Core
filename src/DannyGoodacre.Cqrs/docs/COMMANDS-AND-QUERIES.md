@@ -36,6 +36,8 @@ A type cannot implement both `IQuery<T>` and a state command marker; `AddCqrsHan
 
 `TResult` is non-nullable; return `NotFound` instead of `null`. `ICommandHandler<TCommand, TResult>` only accepts a command declared with that `TResult`, as in `RegisterCustomerCommand : IStateCommand<Guid>`. `AddCqrsHandlers` finds and registers every handler in the assemblies you give it. Each request type has exactly one handler: a second one makes `AddCqrsHandlers` throw at startup, whatever its handler interface or result type. That includes a class derived from a concrete handler, a void handler next to a value handler of the same command, and handlers for two result types of a request that implements `ICommand<TResult>` or `IQuery<T>` more than once. To share code between handlers, put it in an abstract base class.
 
+The pipeline does not resume on the caller's `SynchronizationContext`, so handlers, validators, and post-commit hooks can run on a thread-pool thread. Do not touch UI elements or rely on the caller's context in them. Data that flows with the execution context, such as `AsyncLocal` values, logging scopes, and `Activity`, is unaffected.
+
 The persistence decorators read `IsSuccess`, so returning a failure result is enough to stop the save, roll back the transaction, and skip the post-commit hooks. The pipeline also creates some results itself, which callers should expect alongside the handler's own:
 
 | Result | Created by | When |
