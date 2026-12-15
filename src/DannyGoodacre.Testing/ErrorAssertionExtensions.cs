@@ -1,5 +1,6 @@
 using DannyGoodacre.Results;
 using Xunit;
+using Xunit.Sdk;
 
 namespace DannyGoodacre.Testing;
 
@@ -33,8 +34,10 @@ public static class ErrorAssertionExtensions
         public TException ShouldHaveException<TException>()
             where TException : Exception
         {
-            Assert.NotNull(error.Exception);
-            return Assert.IsAssignableFrom<TException>(error.Exception);
+            return error.Exception as TException
+                ?? throw FailException.ForFailure(
+                    $"Expected an exception of type {typeof(TException).Name}, but got " +
+                    $"{error.Exception?.GetType().Name ?? "none"} on error [{error.Code}] {error.Message}");
         }
 
         /// <summary>
@@ -53,7 +56,7 @@ public static class ErrorAssertionExtensions
         {
             Assert.Equal(expected.Code, error.Code);
             Assert.Equal(expected.Message, error.Message);
-            Assert.Equal(expected.Exception, error.Exception);
+            Assert.Same(expected.Exception, error.Exception);
         }
     }
 }

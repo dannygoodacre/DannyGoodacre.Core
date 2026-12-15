@@ -47,9 +47,18 @@ public record Canceled : IResult
 /// <summary>
 /// Represents an operation that the current state prevents, for example a duplicate key or a stale version.
 /// </summary>
-/// <param name="Message">A description of the conflict.</param>
+/// <param name="Message">A description of the conflict. A <see langword="null"/> or blank message becomes <c>"A conflict occurred."</c>.</param>
 public record Conflict(string Message) : IResult
 {
+    private const string DefaultMessage = "A conflict occurred.";
+
+    /// <summary>
+    /// Gets a description of the conflict. Never <see langword="null"/> or blank: defaults to <c>"A conflict occurred."</c>.
+    /// </summary>
+    public string Message { get; init => field = OrDefault(value); } = OrDefault(Message);
+
+    private static string OrDefault(string? message) => string.IsNullOrWhiteSpace(message) ? DefaultMessage : message;
+
     /// <inheritdoc/>
     /// <remarks>Sealed, so that <see cref="Conflict{T}"/> uses the same format.</remarks>
     public sealed override string ToString() => $"Conflict: {Message}";
@@ -58,9 +67,18 @@ public record Conflict(string Message) : IResult
 /// <summary>
 /// Represents an operation that a business rule stopped.
 /// </summary>
-/// <param name="Message">A description of the rule that stopped the operation.</param>
+/// <param name="Message">A description of the rule that stopped the operation. A <see langword="null"/> or blank message becomes <c>"A business rule was violated."</c>.</param>
 public record DomainError(string Message) : IResult
 {
+    private const string DefaultMessage = "A business rule was violated.";
+
+    /// <summary>
+    /// Gets a description of the rule that stopped the operation. Never <see langword="null"/> or blank: defaults to <c>"A business rule was violated."</c>.
+    /// </summary>
+    public string Message { get; init => field = OrDefault(value); } = OrDefault(Message);
+
+    private static string OrDefault(string? message) => string.IsNullOrWhiteSpace(message) ? DefaultMessage : message;
+
     /// <inheritdoc/>
     /// <remarks>Sealed, so that <see cref="DomainError{T}"/> uses the same format.</remarks>
     public sealed override string ToString() => $"DomainError: {Message}";

@@ -31,7 +31,7 @@ Method return values are already typed as `IResult` or `IResult<T>`, so they nee
 
 ## Create results
 
-Create a result with its record constructor, for example `new NotFound<Customer>()` or `new Conflict<Guid>("...")`. In a method that returns `IResult<T>`, use the generic types, because a non-generic failure is not an `IResult<T>`.
+Create a result with its record constructor, for example `new NotFound<Customer>()` or `new Conflict<Guid>("...")`. In a method that returns `IResult<T>`, use the generic types, because a non-generic failure is not an `IResult<T>`. `Message` is never `null`: a `null` or blank message on `Conflict` becomes `"A conflict occurred."` and on `DomainError` becomes `"A business rule was violated."`, as `Error` does with its own default.
 
 ```csharp
 public IResult<Customer> FindActive(string email)

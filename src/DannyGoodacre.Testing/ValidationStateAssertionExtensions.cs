@@ -1,5 +1,6 @@
 using DannyGoodacre.Results;
 using Xunit;
+using Xunit.Sdk;
 
 namespace DannyGoodacre.Testing;
 
@@ -15,6 +16,8 @@ public static class ValidationStateAssertionExtensions
         /// </summary>
         public void ShouldHaveNoErrors()
         {
+            Assert.NotNull(validationState);
+
             Assert.False(
                 validationState.HasErrors,
                 $"Expected no validation errors, but found errors for properties: {string.Join(", ", validationState.Errors.Keys)}.");
@@ -51,20 +54,27 @@ public static class ValidationStateAssertionExtensions
         /// </summary>
         public void ShouldMatch(ValidationState expected)
         {
+            Assert.NotNull(expected);
+            Assert.NotNull(validationState);
+
             if (ReferenceEquals(validationState, expected))
             {
                 return;
             }
 
-            Assert.Equal(expected.HasErrors, validationState.HasErrors);
+            string[] missing = [.. expected.Errors.Keys.Where(p => !validationState.Errors.ContainsKey(p))];
+            string[] unexpected = [.. validationState.Errors.Keys.Where(p => !expected.Errors.ContainsKey(p))];
 
-            Assert.Equal(expected.Errors.Count, validationState.Errors.Count);
+            if (missing.Length > 0 || unexpected.Length > 0)
+            {
+                throw FailException.ForFailure(
+                    $"Expected the validation states to have the same properties. Missing: [{string.Join(", ", missing)}]. " +
+                    $"Unexpected: [{string.Join(", ", unexpected.Select(p => $"{p} {Format(validationState.Errors[p])}"))}].");
+            }
 
             foreach (var (property, expectedErrors) in expected.Errors)
             {
-                Assert.True(
-                    validationState.Errors.TryGetValue(property, out IReadOnlyList<ValidationError>? actualErrors),
-                    $"Expected property '{property}' in validation state, but it was missing.");
+                IReadOnlyList<ValidationError> actualErrors = validationState.Errors[property];
 
                 Assert.True(
                     expectedErrors.SequenceEqual(actualErrors),
@@ -105,6 +115,8 @@ public static class ValidationStateAssertionExtensions
 
     private static IReadOnlyList<ValidationError> GetErrors(ValidationState validationState, string propertyName)
     {
+        Assert.NotNull(validationState);
+
         Assert.True(
             validationState.Errors.TryGetValue(propertyName, out IReadOnlyList<ValidationError>? errors),
             $"Expected validation errors for property '{propertyName}', but no errors were recorded for it.");
@@ -115,7 +127,7 @@ public static class ValidationStateAssertionExtensions
     private static string FormatCodes(IEnumerable<ValidationError> errors)
         => $"[{string.Join(", ", errors.Select(e => e.Code))}]";
 
-    private static string Format(IEnumerable<ValidationError> errors)
+    internal static string Format(IEnumerable<ValidationError> errors)
         => $"[{string.Join(", ", errors.Select(Format))}]";
 
     private static string Format(ValidationError error)

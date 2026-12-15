@@ -5,11 +5,11 @@
 | Member | Description |
 | --- | --- |
 | `ValidationError` | One error: a `Code`, a `Message`, and `Arguments` (never `null`, empty when none were given). Create it with `new ValidationError(message, code, arguments)`. The message and code are required, and a blank one throws `ArgumentException`; only `default(ValidationError)` has the code `Unknown` and a generic message. |
-| `AddError(string property, ValidationError error)` | Adds an error to a property. A property can have several errors. |
+| `AddError(string property, ValidationError error)` | Adds an error to a property. A property can have several errors. A `null` property throws `ArgumentNullException`; an empty or whitespace name is allowed, for an error on the whole object. |
 | `AddErrorIf(bool condition, string property, ValidationError error)` | Calls `AddError` only when `condition` is `true`, and returns `condition`. |
 | `HasErrors` | `true` if at least one error exists. |
 | `Errors` | A read-only `IReadOnlyDictionary<string, IReadOnlyList<ValidationError>>` of the errors. |
-| `Merge(ValidationState other)` | Copies all errors from `other` into this instance, after any existing errors for the same property. |
+| `Merge(ValidationState other)` | Copies all errors from `other` into this instance, after any existing errors for the same property. A `null` `other` throws `ArgumentNullException`. |
 | `ToString()` | Returns the errors as multi-line text, or an empty string if there are none. |
 
 - Property names are case-insensitive: `AddError("email", error)` adds to the same list as `AddError("Email", error)`, and keys keep the casing of the first call. Use `nameof` so names stay correct after a rename.
