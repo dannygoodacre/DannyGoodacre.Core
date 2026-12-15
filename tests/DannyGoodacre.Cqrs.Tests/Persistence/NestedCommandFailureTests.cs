@@ -3,13 +3,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace DannyGoodacre.Cqrs.Tests;
 
 /// <summary>
-/// Tests a transacted parent command whose child command fails, with the real decorators.
+/// Tests a transacted parent command whose child request fails, with the real decorators in pipeline order.
 /// </summary>
 public sealed class NestedCommandFailureTests
 {
+    public sealed class PlainChildCommand : ICommand;
+
     public sealed class StateChildCommand : IStateCommand;
 
     public sealed class TransactedChildCommand : ITransactedStateCommand;
+
+    public sealed class ChildQuery : IQuery<int>;
 
     public sealed class ParentCommand : ITransactedStateCommand;
 
@@ -23,17 +27,27 @@ public sealed class NestedCommandFailureTests
 
     private readonly Mock<ITransactionUnit> _transactionUnitMock = new(MockBehavior.Strict);
 
+    private readonly Mock<ICommandHandler<PlainChildCommand>> _plainChildHandlerMock = new(MockBehavior.Strict);
+
     private readonly Mock<ICommandHandler<StateChildCommand>> _stateChildHandlerMock = new(MockBehavior.Strict);
 
     private readonly Mock<ICommandHandler<TransactedChildCommand>> _transactedChildHandlerMock = new(MockBehavior.Strict);
+
+    private readonly Mock<IQueryHandler<ChildQuery, int>> _childQueryHandlerMock = new(MockBehavior.Strict);
+
+    private readonly Mock<IValidator<StateChildCommand>> _stateChildValidatorMock = new(MockBehavior.Strict);
 
     private readonly Mock<ICommandHandler<ParentCommand>> _parentHandlerMock = new(MockBehavior.Strict);
 
     private readonly Mock<ICommandHandler<ParentCommandWithResult, int>> _parentWithResultHandlerMock = new(MockBehavior.Strict);
 
+    private readonly ICommandHandler<PlainChildCommand> _plainChildPipeline;
+
     private readonly ICommandHandler<StateChildCommand> _stateChildPipeline;
 
     private readonly ICommandHandler<TransactedChildCommand> _transactedChildPipeline;
+
+    private readonly IQueryHandler<ChildQuery, int> _childQueryPipeline;
 
     public NestedCommandFailureTests()
     {
@@ -46,38 +60,45 @@ public sealed class NestedCommandFailureTests
             .Callback(() => _events.Add("save"))
             .ReturnsAsync(1);
 
-        _stateChildPipeline = new StateCommandDecorator<StateChildCommand>(
-            _stateChildHandlerMock.Object,
-            _transactionUnitMock.Object,
-            NullLogger<StateChildCommand>.Instance,
-            _postCommitScope,
-            []);
+        _stateChildValidatorMock
+            .Setup(x => x.Validate(It.IsAny<StateChildCommand>(), It.IsAny<ValidationState>()));
 
-        _transactedChildPipeline = new TransactedStateCommandDecorator<TransactedChildCommand>(
-            new StateCommandDecorator<TransactedChildCommand>(
-                _transactedChildHandlerMock.Object,
-                _transactionUnitMock.Object,
-                NullLogger<TransactedChildCommand>.Instance,
-                _postCommitScope,
-                []),
-            _transactionUnitMock.Object,
-            NullLogger<TransactedChildCommand>.Instance,
-            _postCommitScope,
-            []);
+        _plainChildPipeline = CreatePipeline(_plainChildHandlerMock.Object);
+        _stateChildPipeline = CreatePipeline(_stateChildHandlerMock.Object, _stateChildValidatorMock.Object);
+        _transactedChildPipeline = CreatePipeline(_transactedChildHandlerMock.Object);
+        _childQueryPipeline = new QueryLoggingDecorator<ChildQuery, int>(
+            _childQueryHandlerMock.Object,
+            NullLogger<ChildQuery>.Instance);
     }
 
-    private ICommandHandler<ParentCommand> CreateParentPipeline()
-        => new TransactedStateCommandDecorator<ParentCommand>(
-            _parentHandlerMock.Object,
-            _transactionUnitMock.Object,
-            NullLogger<ParentCommand>.Instance,
-            _postCommitScope,
-            []);
+    private ICommandHandler<TCommand> CreatePipeline<TCommand>(
+        ICommandHandler<TCommand> handler,
+        params IValidator<TCommand>[] validators)
+        where TCommand : ICommand
+    {
+        var logger = NullLogger<TCommand>.Instance;
+
+        ICommandHandler<TCommand> pipeline = new StateCommandDecorator<TCommand>(handler, _transactionUnitMock.Object, logger, _postCommitScope, []);
+        pipeline = new TransactedStateCommandDecorator<TCommand>(pipeline, _transactionUnitMock.Object, logger, _postCommitScope, []);
+        pipeline = new CommandValidationDecorator<TCommand>(pipeline, logger, validators);
+
+        return new CommandLoggingDecorator<TCommand>(pipeline, logger, _postCommitScope);
+    }
+
+    private ICommandHandler<ParentCommand> CreateParentPipeline() => CreatePipeline(_parentHandlerMock.Object);
 
     private void SetupParentHandler(Func<CancellationToken, Task<IResult>> handle)
         => _parentHandlerMock
             .Setup(x => x.HandleAsync(It.IsAny<ParentCommand>(), It.IsAny<CancellationToken>()))
             .Returns((ParentCommand _, CancellationToken ct) => handle(ct));
+
+    private void SetupParentCarriesOnAfter(Func<CancellationToken, Task> child)
+        => SetupParentHandler(async ct =>
+        {
+            await child(ct);
+
+            return new Success();
+        });
 
     private void SetupStateChild(IResult result)
         => _stateChildHandlerMock
@@ -109,26 +130,25 @@ public sealed class NestedCommandFailureTests
                 }
             });
 
+    private async Task AssertParentReturnsDoomedErrorWithoutSavingAsync()
+    {
+        IResult result = await CreateParentPipeline().HandleAsync(new ParentCommand(), CancellationToken.None);
+
+        result.ShouldBeInternalError(DoomedError);
+
+        Assert.Empty(_events);
+    }
+
     [Fact]
     public async Task HandleAsync_WhenTransactedChildFailsAndParentCarriesOn_ReturnsInternalErrorWithoutSaving()
     {
         // Arrange
         SetupTransaction<IResult>();
         SetupTransactedChild(new Conflict("Child failed"));
-        SetupParentHandler(async ct =>
-        {
-            await _transactedChildPipeline.HandleAsync(new TransactedChildCommand(), ct);
+        SetupParentCarriesOnAfter(ct => _transactedChildPipeline.HandleAsync(new TransactedChildCommand(), ct));
 
-            return new Success();
-        });
-
-        // Act
-        IResult result = await CreateParentPipeline().HandleAsync(new ParentCommand(), CancellationToken.None);
-
-        // Assert
-        result.ShouldBeInternalError(DoomedError);
-
-        Assert.Empty(_events);
+        // Act & Assert
+        await AssertParentReturnsDoomedErrorWithoutSavingAsync();
     }
 
     [Fact]
@@ -137,20 +157,42 @@ public sealed class NestedCommandFailureTests
         // Arrange
         SetupTransaction<IResult>();
         SetupStateChild(new Conflict("Child failed"));
-        SetupParentHandler(async ct =>
-        {
-            await _stateChildPipeline.HandleAsync(new StateChildCommand(), ct);
+        SetupParentCarriesOnAfter(ct => _stateChildPipeline.HandleAsync(new StateChildCommand(), ct));
 
-            return new Success();
-        });
+        // Act & Assert
+        await AssertParentReturnsDoomedErrorWithoutSavingAsync();
+    }
 
-        // Act
-        IResult result = await CreateParentPipeline().HandleAsync(new ParentCommand(), CancellationToken.None);
+    [Fact]
+    public async Task HandleAsync_WhenPlainChildFailsAndParentCarriesOn_ReturnsInternalErrorWithoutSaving()
+    {
+        // Arrange
+        SetupTransaction<IResult>();
 
-        // Assert
-        result.ShouldBeInternalError(DoomedError);
+        _plainChildHandlerMock
+            .Setup(x => x.HandleAsync(It.IsAny<PlainChildCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DomainError("Child failed"));
 
-        Assert.Empty(_events);
+        SetupParentCarriesOnAfter(ct => _plainChildPipeline.HandleAsync(new PlainChildCommand(), ct));
+
+        // Act & Assert
+        await AssertParentReturnsDoomedErrorWithoutSavingAsync();
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenChildFailsValidationAndParentCarriesOn_ReturnsInternalErrorWithoutSaving()
+    {
+        // Arrange
+        SetupTransaction<IResult>();
+
+        _stateChildValidatorMock
+            .Setup(x => x.Validate(It.IsAny<StateChildCommand>(), It.IsAny<ValidationState>()))
+            .Callback((StateChildCommand _, ValidationState state) => state.AddError("Name", new ValidationError("Name is required.", "Required")));
+
+        SetupParentCarriesOnAfter(ct => _stateChildPipeline.HandleAsync(new StateChildCommand(), ct));
+
+        // Act & Assert
+        await AssertParentReturnsDoomedErrorWithoutSavingAsync();
     }
 
     [Fact]
@@ -163,20 +205,47 @@ public sealed class NestedCommandFailureTests
             .Setup(x => x.HandleAsync(It.IsAny<StateChildCommand>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Child threw"));
 
-        SetupParentHandler(async ct =>
-        {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => _stateChildPipeline.HandleAsync(new StateChildCommand(), ct));
+        SetupParentCarriesOnAfter(ct => _stateChildPipeline.HandleAsync(new StateChildCommand(), ct));
 
-            return new Success();
-        });
+        // Act & Assert
+        await AssertParentReturnsDoomedErrorWithoutSavingAsync();
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenChildIsCanceledAndParentCarriesOn_ReturnsInternalErrorWithoutSaving()
+    {
+        // Arrange
+        using var childCancellation = new CancellationTokenSource();
+
+        await childCancellation.CancelAsync();
+
+        SetupTransaction<IResult>();
+        SetupParentCarriesOnAfter(async _ =>
+            (await _stateChildPipeline.HandleAsync(new StateChildCommand(), childCancellation.Token)).ShouldBeCanceled());
+
+        // Act & Assert
+        await AssertParentReturnsDoomedErrorWithoutSavingAsync();
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenChildQueryFailsAndParentCarriesOn_SavesAndReturnsTheParentResult()
+    {
+        // Arrange
+        SetupTransaction<IResult>();
+
+        _childQueryHandlerMock
+            .Setup(x => x.HandleAsync(It.IsAny<ChildQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new NotFound<int>());
+
+        SetupParentCarriesOnAfter(ct => _childQueryPipeline.HandleAsync(new ChildQuery(), ct));
 
         // Act
         IResult result = await CreateParentPipeline().HandleAsync(new ParentCommand(), CancellationToken.None);
 
         // Assert
-        result.ShouldBeInternalError(DoomedError);
+        result.ShouldBeSuccess();
 
-        Assert.Empty(_events);
+        Assert.Equal(["save"], _events);
     }
 
     [Fact]
@@ -194,6 +263,23 @@ public sealed class NestedCommandFailureTests
         result.ShouldBeConflict("Child failed");
 
         Assert.Empty(_events);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenOutermostCommandFails_LeavesNoTransactionDoomed()
+    {
+        // Arrange
+        SetupTransaction<IResult>();
+        SetupParentHandler(_ => Task.FromResult<IResult>(new Conflict("Parent failed")));
+
+        // Act
+        IResult result = await CreateParentPipeline().HandleAsync(new ParentCommand(), CancellationToken.None);
+
+        // Assert
+        result.ShouldBeConflict("Parent failed");
+
+        Assert.False(_postCommitScope.IsInTransaction);
+        Assert.False(_postCommitScope.IsDoomed);
     }
 
     [Fact]

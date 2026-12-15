@@ -15,10 +15,7 @@ internal sealed class StateCommandDecorator<TCommand>(
 
     private readonly IPostCommitHook<TCommand>[] _postCommitHooks = [.. postCommitHooks];
 
-    public Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
-        => postCommitScope.TrackAsync(HandleCoreAsync(command, cancellationToken));
-
-    private async Task<IResult> HandleCoreAsync(TCommand command, CancellationToken cancellationToken)
+    public async Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
         var result = await inner.HandleAsync(command, cancellationToken);
 
@@ -73,10 +70,7 @@ internal sealed class StateCommandDecorator<TCommand, TResult>(
 
     private readonly IPostCommitHook<TCommand, TResult>[] _postCommitHooks = [.. postCommitHooks];
 
-    public Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
-        => postCommitScope.TrackAsync(HandleCoreAsync(command, cancellationToken));
-
-    private async Task<IResult<TResult>> HandleCoreAsync(TCommand command, CancellationToken cancellationToken)
+    public async Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
         var result = await inner.HandleAsync(command, cancellationToken);
 

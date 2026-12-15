@@ -17,9 +17,9 @@ public interface ITransactionUnit : IStateUnit
     /// <remarks>
     /// Implementations are responsible for committing the transaction if the operation succeeds
     /// (<see cref="IResult.IsSuccess"/>), or rolling back if the operation returns a failure result or throws an exception.
-    /// A call made while a transaction is open runs the operation inside it and neither commits nor rolls back. The
-    /// transaction succeeds or fails as a whole: if a nested command fails, the pipeline makes the outermost operation
-    /// return a failure, so the outermost call rolls everything back.
+    /// A call made while a transaction is open runs the operation inside it and neither commits nor rolls back. A
+    /// transacted command succeeds or fails as a whole: if any child command fails, for any reason including
+    /// validation, the pipeline makes the outermost operation return a failure, so nothing is committed.
     /// </remarks>
     Task<TResultWrapper> ExecuteInTransactionAsync<TResultWrapper>(
         Func<CancellationToken, Task<TResultWrapper>> operation,

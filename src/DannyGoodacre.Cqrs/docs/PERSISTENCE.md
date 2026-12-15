@@ -60,7 +60,7 @@ An EF Core connection can have only one active transaction. Child commands insid
 3. A child `ITransactedStateCommand` calls `ExecuteInTransactionAsync`. The unit sees the open transaction and runs the operation inside it.
 4. Only the outermost call commits. If a later step fails, the rollback also removes the rows from earlier child saves.
 
-A transacted command succeeds or fails as a whole. If a child state command or child transacted command fails or throws, nothing is committed, even if the parent handles the failure and carries on: the outermost command rolls back and returns `InternalError`. Return the child's failure instead, for example with `MapFailure`. To recover from a step that may fail and carry on, run that step outside the transaction.
+A transacted command succeeds or fails as a whole: if any child command fails, for any reason including validation, nothing is committed. That covers a failure result, an exception, a cancellation, and a plain `ICommand` child, even if the parent handles the failure and carries on: the outermost command rolls back and returns `InternalError`. A failed child query does not count. Return the child's failure instead, for example with `MapFailure`. To recover from a step that may fail and carry on, run that step outside the transaction.
 
 Outside a transaction, a failed child `IStateCommand` is not rolled back. The state decorator skips its save, but the changes its handler made stay tracked in the shared `DbContext`, and the next save in that scope writes them. An orchestrator that is not transacted must therefore return the child's failure too.
 

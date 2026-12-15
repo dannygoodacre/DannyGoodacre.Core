@@ -15,10 +15,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand>(
 
     private readonly IPostCommitHook<TCommand>[] _postCommitHooks = [.. postCommitHooks];
 
-    public Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
-        => postCommitScope.TrackAsync(HandleCoreAsync(command, cancellationToken));
-
-    private async Task<IResult> HandleCoreAsync(TCommand command, CancellationToken cancellationToken)
+    public async Task<IResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
         if (command is not ITransactedStateCommand)
         {
@@ -119,10 +116,7 @@ internal sealed class TransactedStateCommandDecorator<TCommand, TResult>(
 
     private readonly IPostCommitHook<TCommand, TResult>[] _postCommitHooks = [.. postCommitHooks];
 
-    public Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
-        => postCommitScope.TrackAsync(HandleCoreAsync(command, cancellationToken));
-
-    private async Task<IResult<TResult>> HandleCoreAsync(TCommand command, CancellationToken cancellationToken)
+    public async Task<IResult<TResult>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
     {
         if (command is not ITransactedStateCommand)
         {

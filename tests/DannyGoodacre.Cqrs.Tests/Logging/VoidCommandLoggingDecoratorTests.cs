@@ -10,8 +10,10 @@ public sealed class VoidCommandLoggingDecoratorTests
     {
         public Mock<ICommandHandler<TCommand>> InnerMock { get; } = new(mockBehavior);
 
+        public PostCommitScope PostCommitScope { get; } = new();
+
         public ICommandHandler<TCommand> CreatePipeline()
-            => new CommandLoggingDecorator<TCommand>(InnerMock.Object, Logger);
+            => new CommandLoggingDecorator<TCommand>(InnerMock.Object, Logger, PostCommitScope);
     }
 
     private readonly CommandLoggingTestContext<TestCommand> _context = new(MockBehavior.Strict);
@@ -160,5 +162,52 @@ public sealed class VoidCommandLoggingDecoratorTests
         var faultLog = _context.LogCollector.ShouldHaveLogged(CqrsLogEvent.RequestFaulted, LogLevel.Error);
 
         Assert.Equal(expectedException, faultLog.Exception);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task HandleAsync_WhenInnerHandlerFails_DoomsOnlyATransactionInProgress(bool inTransaction, bool expectedDoomed)
+    {
+        // Arrange
+        var command = new TestCommand();
+
+        _context.InnerMock
+            .Setup(x => x.HandleAsync(command, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Conflict("Failed"));
+
+        if (inTransaction)
+        {
+            _context.PostCommitScope.Begin();
+        }
+
+        var pipeline = _context.CreatePipeline();
+
+        // Act
+        await pipeline.HandleAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(expectedDoomed, _context.PostCommitScope.IsDoomed);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenInnerHandlerSucceedsInTransaction_DoesNotDoomIt()
+    {
+        // Arrange
+        var command = new TestCommand();
+
+        _context.InnerMock
+            .Setup(x => x.HandleAsync(command, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Success());
+
+        _context.PostCommitScope.Begin();
+
+        var pipeline = _context.CreatePipeline();
+
+        // Act
+        await pipeline.HandleAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.False(_context.PostCommitScope.IsDoomed);
     }
 }

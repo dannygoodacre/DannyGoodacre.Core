@@ -22,8 +22,8 @@ public sealed class DbContextUnit<TDbContext>(TDbContext context) : ITransaction
     /// <inheritdoc/>
     /// <remarks>
     /// Integrates EF Core's <see cref="IExecutionStrategy"/> to support execution resilience and retries.
-    /// If an ambient transaction is active, the operation executes within it without nesting, and a failure is left
-    /// to the outermost call, which commits or rolls back the whole transaction.
+    /// If an ambient transaction is active, the operation executes within it without nesting, and the outermost call
+    /// commits or rolls back the whole transaction.
     /// On failure or exception, <see cref="DbContext.ChangeTracker"/> is cleared to discard stale state.
     /// </remarks>
     public async Task<TResultWrapper> ExecuteInTransactionAsync<TResultWrapper>(
