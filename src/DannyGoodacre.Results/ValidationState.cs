@@ -19,11 +19,12 @@ public sealed class ValidationState : IEquatable<ValidationState>
     private IReadOnlyDictionary<string, IReadOnlyList<ValidationError>>? _errorsView;
 
     /// <summary>
-    /// Gets a read-only view of the current validation errors. Key lookups are not case-sensitive.
+    /// Gets a read-only snapshot of the current validation errors. Key lookups are not case-sensitive.
     /// </summary>
     /// <remarks>
-    /// The view is created on first read and kept until the next <see cref="AddError(string, ValidationError)"/> call.
-    /// The lists are read-only wrappers, so a caller cannot change the internal state.
+    /// The snapshot is created on first read and kept until the next <see cref="AddError(string, ValidationError)"/> call.
+    /// A snapshot never changes once returned, so it does not show errors added later; read <see cref="Errors"/> again
+    /// to see them. A caller cannot change the internal state through it.
     /// </remarks>
     public IReadOnlyDictionary<string, IReadOnlyList<ValidationError>> Errors
         => _errorsView ??= _errors is null
@@ -31,7 +32,7 @@ public sealed class ValidationState : IEquatable<ValidationState>
             : new ReadOnlyDictionary<string, IReadOnlyList<ValidationError>>(
                 _errors.ToDictionary(
                     kvp => kvp.Key,
-                    IReadOnlyList<ValidationError> (kvp) => kvp.Value.AsReadOnly(),
+                    IReadOnlyList<ValidationError> (kvp) => kvp.Value.ToArray(),
                     StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
