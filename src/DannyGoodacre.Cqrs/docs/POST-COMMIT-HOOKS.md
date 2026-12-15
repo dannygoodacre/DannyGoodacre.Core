@@ -80,7 +80,7 @@ The example test `HandleAsync_WhenAllStepsSucceed_CommitsOneTransactionAndThenSe
 The data is already committed when a hook runs, so a hook failure does not change the command result:
 
 - `OperationCanceledException` is logged as event 3001 (`PostCommitHookCanceledMidExecution`, Warning).
-- Any other exception is logged as event 3002 (`PostCommitFaulted`, Error).
+- Any other exception is logged as event 3002 (`PostCommitHookFaulted`, Error).
 - Either way, the pipeline runs the remaining hooks and returns the handler result.
 
 Returning a failure would make the caller retry a command whose data is already committed. The caller therefore never learns of a hook failure; event 3002 is the place to find it.
