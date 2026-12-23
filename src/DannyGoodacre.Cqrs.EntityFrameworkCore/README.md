@@ -24,7 +24,9 @@ services.AddCqrsHandlers(typeof(Program).Assembly);
 
 `AddEntityFrameworkUnits<TDbContext>()` registers one scoped `DbContextUnit<TDbContext>` and resolves both `IStateUnit` and `ITransactionUnit` to it. Sharing one instance is what lets child state commands save inside the outer command's transaction. The units use whichever provider and execution strategy you configure on the `DbContext`.
 
-The units are registered for a single `DbContext` type. Calling `AddEntityFrameworkUnits` for a second type replaces the first.
+The pipeline saves one `DbContext` per scope, so the units can be registered for only one `DbContext` type. Calling `AddEntityFrameworkUnits` for a second type throws `InvalidOperationException` and leaves the service collection unchanged. Calling it again with the same type does nothing.
+
+Your application can still register and use other `DbContext` types. The pipeline does not save them or include them in its transaction, so either move the entities that your commands change into the `DbContext` that has the units, or call `SaveChangesAsync` on the other one yourself. A save you make yourself is not undone when the command's transaction rolls back.
 
 ## Behavior
 
@@ -41,8 +43,8 @@ The units are registered for a single `DbContext` type. Calling `AddEntityFramew
 | The operation is canceled | Does not commit, clears the change tracker, rethrows. | `Canceled` |
 | All steps succeed | Commits. | The handler result |
 
-Clearing the change tracker discards the entities from the failed steps, so a later use of the same `DbContext` in the scope cannot save them by accident.
+Clearing the change tracker detaches every entity that the `DbContext` tracks, not only those from the failed steps, so a later save in the scope cannot write the failed changes by accident. Entities loaded or saved earlier in the scope are detached too: load them again before you change them, or the changes are not saved.
 
-The table describes the outermost call. A nested call runs inside the open transaction and neither commits nor rolls back. A transacted command succeeds or fails as a whole: if any child command fails, for any reason including validation, nothing is committed. The outermost command rolls back and returns `InternalError`, even if its handler carried on. A failed child query does not count. See [Nested transactions](../DannyGoodacre.Cqrs/docs/PERSISTENCE.md#nested-transactions).
+The table describes the outermost call, when it starts the transaction. A call that finds a transaction already open runs inside it, and does not commit, roll back, or clear the change tracker. A transacted command succeeds or fails as a whole: if any child command fails, for any reason including validation, nothing is committed. The outermost command rolls back and returns `InternalError`, even if its handler carried on. A failed child query does not count. See [Nested transactions](../DannyGoodacre.Cqrs/docs/PERSISTENCE.md#nested-transactions).
 
 For a data store other than EF Core, implement the two interfaces yourself, using [`DbContextUnit.cs`](DbContextUnit.cs) as the reference. See [Custom implementation](../DannyGoodacre.Cqrs/docs/PERSISTENCE.md#custom-implementation).
