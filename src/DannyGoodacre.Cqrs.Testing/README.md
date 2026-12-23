@@ -54,7 +54,7 @@ The package uses xUnit v3 and the `FakeLogger` from `Microsoft.Extensions.Diagno
 
 ## CqrsTestHost
 
-`CqrsTestHost.Create(configureServices)` adds fake logging, runs `configureServices`, where you call `AddCqrsHandlers`, register persistence, and swap in fakes, and then builds the provider with `ValidateScopes` and `ValidateOnBuild`. A handler, validator, or hook whose constructor dependency is not registered therefore fails `Create`, not the first request.
+`CqrsTestHost.Create(configureServices)` adds fake logging, runs `configureServices`, where you call `AddCqrsHandlers`, register persistence, and swap in fakes, and then builds the provider with `ValidateScopes` and `ValidateOnBuild`. A handler, validator, or hook whose constructor dependency is not registered therefore fails `Create`, not the first request. [Open generic validators](../DannyGoodacre.Cqrs/docs/COMMANDS-AND-QUERIES.md#open-generic-validators) and persistence units are not checked: if a unit or a validator's dependency is missing, the first `SendAsync` or `QueryAsync` that needs it throws an `InvalidOperationException`.
 
 | Member | Does |
 | --- | --- |
