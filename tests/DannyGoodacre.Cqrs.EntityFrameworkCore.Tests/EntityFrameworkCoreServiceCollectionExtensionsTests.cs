@@ -1,9 +1,12 @@
+using DannyGoodacre.Cqrs.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DannyGoodacre.Cqrs.EntityFrameworkCore.Tests;
 
 public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options);
+
+public sealed class OtherTestDbContext(DbContextOptions<OtherTestDbContext> options) : DbContext(options);
 
 public sealed class EntityFrameworkCoreServiceCollectionExtensionsTests
 {
@@ -55,5 +58,77 @@ public sealed class EntityFrameworkCoreServiceCollectionExtensionsTests
         var scope3StateUnit = scope3.ServiceProvider.GetRequiredService<IStateUnit>();
 
         Assert.NotSame(scope2StateUnit, scope3StateUnit);
+    }
+
+    [Fact]
+    public void AddEntityFrameworkUnits_WhenCalledForASecondDbContextType_ThrowsAndLeavesRegistrationsUnchanged()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        services.AddEntityFrameworkUnits<TestDbContext>();
+
+        ServiceDescriptor[] before = [.. services];
+
+        // Act
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => services.AddEntityFrameworkUnits<OtherTestDbContext>());
+
+        // Assert
+        Assert.Contains($"cannot register {nameof(OtherTestDbContext)}", exception.Message);
+        Assert.Contains($"already registered for {nameof(TestDbContext)}", exception.Message);
+        Assert.Equal(before, services);
+    }
+
+    [Fact]
+    public void AddEntityFrameworkUnits_WhenCalledTwiceForTheSameDbContextType_RegistersEachServiceOnce()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services
+            .AddEntityFrameworkUnits<TestDbContext>()
+            .AddEntityFrameworkUnits<TestDbContext>();
+
+        // Assert
+        Assert.Single(services, d => d.ServiceType == typeof(DbContextUnit<TestDbContext>));
+        Assert.Single(services, d => d.ServiceType == typeof(IStateUnit));
+        Assert.Single(services, d => d.ServiceType == typeof(ITransactionUnit));
+    }
+
+    [Fact]
+    public void AddEntityFrameworkUnits_WhenAReplacementUnitIsRegisteredLater_ResolvesTheReplacement()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services
+            .AddEntityFrameworkUnits<TestDbContext>()
+            .AddFakeTransactionUnit();
+
+        // Assert
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        Assert.IsType<FakeTransactionUnit>(scope.ServiceProvider.GetRequiredService<IStateUnit>());
+        Assert.IsType<FakeTransactionUnit>(scope.ServiceProvider.GetRequiredService<ITransactionUnit>());
+    }
+
+    [Fact]
+    public void AddEntityFrameworkUnits_WhenOnlyCustomAndKeyedUnitsAreRegistered_RegistersTheUnits()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        services.AddFakeTransactionUnit();
+        services.AddKeyedScoped<DbContextUnit<OtherTestDbContext>>("other");
+
+        // Act
+        services.AddEntityFrameworkUnits<TestDbContext>();
+
+        // Assert
+        Assert.Single(services, d => d.ServiceType == typeof(DbContextUnit<TestDbContext>));
     }
 }

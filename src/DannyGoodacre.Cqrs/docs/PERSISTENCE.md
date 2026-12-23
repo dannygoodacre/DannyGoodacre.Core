@@ -45,7 +45,7 @@ The transaction decorator calls it for each `ITransactedStateCommand`, and insid
 
 ## Registration
 
-For EF Core, [DannyGoodacre.Cqrs.EntityFrameworkCore](../../DannyGoodacre.Cqrs.EntityFrameworkCore/README.md) provides `DbContextUnit<TDbContext>`, which implements both contracts on one `DbContext`. `AddEntityFrameworkUnits<TDbContext>()` registers one scoped instance as both `IStateUnit` and `ITransactionUnit`. Its README describes how it commits, rolls back, and retries. For any other data store, see [Custom implementation](#custom-implementation).
+For EF Core, [DannyGoodacre.Cqrs.EntityFrameworkCore](../../DannyGoodacre.Cqrs.EntityFrameworkCore/README.md) provides `DbContextUnit<TDbContext>`, which implements both contracts on one `DbContext`. `AddEntityFrameworkUnits<TDbContext>()` registers one scoped instance as both `IStateUnit` and `ITransactionUnit`, and throws if the units are already registered for another `DbContext` type; see [Registration](../../DannyGoodacre.Cqrs.EntityFrameworkCore/README.md#registration). Its README describes how it commits, rolls back, and retries. For any other data store, see [Custom implementation](#custom-implementation).
 
 > **Warning:** If you register the units yourself, register one instance for both interfaces. Child state commands must save on the same `DbContext` that holds the transaction.
 
