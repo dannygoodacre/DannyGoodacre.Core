@@ -5,6 +5,8 @@ namespace DannyGoodacre.Results;
 /// </summary>
 public static class FunctionalResultExtensions
 {
+    /// <typeparam name="T">The value type of the result.</typeparam>
+    /// <param name="result">The result of the previous step.</param>
     extension<T>(IResult<T> result)
     {
         /// <summary>
@@ -13,6 +15,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The type of the value <paramref name="map"/> returns.</typeparam>
         /// <param name="map">A step that cannot fail.</param>
+        /// <returns>A <see cref="Success{T}"/> with the value <paramref name="map"/> returns, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="map"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public IResult<TOut> Map<TOut>(Func<T, TOut> map)
@@ -31,6 +34,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The value type of the result <paramref name="bind"/> returns.</typeparam>
         /// <param name="bind">A step that can fail.</param>
+        /// <returns>The result of <paramref name="bind"/>, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="bind"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public IResult<TOut> Bind<TOut>(Func<T, IResult<TOut>> bind)
@@ -50,6 +54,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The type of the value <paramref name="map"/> returns.</typeparam>
         /// <param name="map">An asynchronous step that cannot fail.</param>
+        /// <returns>A task that produces a <see cref="Success{T}"/> with the value <paramref name="map"/> returns, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="map"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<TOut>> MapAsync<TOut>(Func<T, Task<TOut>> map)
@@ -66,6 +71,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The value type of the result <paramref name="bind"/> returns.</typeparam>
         /// <param name="bind">An asynchronous step that can fail.</param>
+        /// <returns>A task that produces the result of <paramref name="bind"/>, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="bind"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<TOut>> BindAsync<TOut>(Func<T, Task<IResult<TOut>>> bind)
@@ -81,6 +87,7 @@ public static class FunctionalResultExtensions
         /// A failure is returned unchanged and <paramref name="action"/> does not run.
         /// </summary>
         /// <param name="action">A side effect that uses the value.</param>
+        /// <returns>The same result.</returns>
         /// <remarks>
         /// An exception thrown by <paramref name="action"/> is not caught. Do not pass an <c>async</c> lambda: it is not
         /// awaited. Use <c>TapAsync</c> instead.
@@ -109,6 +116,7 @@ public static class FunctionalResultExtensions
         /// Creates the failure to return when the rule is not satisfied. It must return a failure, because its result is
         /// returned without being checked.
         /// </param>
+        /// <returns>The result of <paramref name="onFailure"/> if the value does not satisfy <paramref name="predicate"/>; otherwise the same result.</returns>
         /// <remarks>An exception thrown by <paramref name="predicate"/> or <paramref name="onFailure"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public IResult<T> Ensure(Func<T, bool> predicate, Func<T, IResult<T>> onFailure)
@@ -127,6 +135,7 @@ public static class FunctionalResultExtensions
         /// A failure is returned unchanged and <paramref name="action"/> does not run.
         /// </summary>
         /// <param name="action">An asynchronous side effect that uses the value.</param>
+        /// <returns>A task that produces the same result.</returns>
         /// <remarks>An exception thrown by <paramref name="action"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<T>> TapAsync(Func<T, Task> action)
@@ -147,6 +156,7 @@ public static class FunctionalResultExtensions
         /// Creates the failure to return when the rule is not satisfied. It must return a failure, because its result is
         /// returned without being checked.
         /// </param>
+        /// <returns>A task that produces the result of <paramref name="onFailure"/> if the value does not satisfy <paramref name="predicate"/>; otherwise the same result.</returns>
         /// <remarks>An exception thrown by <paramref name="predicate"/> or <paramref name="onFailure"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<T>> EnsureAsync(Func<T, Task<bool>> predicate, Func<T, IResult<T>> onFailure)
@@ -163,6 +173,7 @@ public static class FunctionalResultExtensions
         /// returned unchanged and <paramref name="next"/> does not run.
         /// </summary>
         /// <param name="next">A step that returns a result without a value, such as saving changes.</param>
+        /// <returns>The result of <paramref name="next"/>, or the same failure.</returns>
         /// <remarks>An exception thrown by <paramref name="next"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public IResult Then(Func<T, IResult> next)
@@ -180,6 +191,7 @@ public static class FunctionalResultExtensions
         /// A failure is returned unchanged and <paramref name="next"/> does not run.
         /// </summary>
         /// <param name="next">An asynchronous step that returns a result without a value.</param>
+        /// <returns>A task that produces the result of <paramref name="next"/>, or the same failure.</returns>
         /// <remarks>An exception thrown by <paramref name="next"/> is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult> ThenAsync(Func<T, Task<IResult>> next)
@@ -191,6 +203,8 @@ public static class FunctionalResultExtensions
         }
     }
 
+    /// <typeparam name="T">The value type of the result.</typeparam>
+    /// <param name="resultTask">The task that produces the result of the previous step.</param>
     extension<T>(Task<IResult<T>> resultTask)
     {
         /// <summary>
@@ -199,6 +213,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The type of the value <paramref name="map"/> returns.</typeparam>
         /// <param name="map">A step that cannot fail.</param>
+        /// <returns>A task that produces a <see cref="Success{T}"/> with the value <paramref name="map"/> returns, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="map"/> or by the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<TOut>> MapAsync<TOut>(Func<T, TOut> map)
@@ -215,6 +230,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The value type of the result <paramref name="bind"/> returns.</typeparam>
         /// <param name="bind">A step that can fail.</param>
+        /// <returns>A task that produces the result of <paramref name="bind"/>, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="bind"/> or by the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<TOut>> BindAsync<TOut>(Func<T, IResult<TOut>> bind)
@@ -232,6 +248,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The type of the value <paramref name="map"/> returns.</typeparam>
         /// <param name="map">An asynchronous step that cannot fail.</param>
+        /// <returns>A task that produces a <see cref="Success{T}"/> with the value <paramref name="map"/> returns, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="map"/> or by the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<TOut>> MapAsync<TOut>(Func<T, Task<TOut>> map)
@@ -248,6 +265,7 @@ public static class FunctionalResultExtensions
         /// </summary>
         /// <typeparam name="TOut">The value type of the result <paramref name="bind"/> returns.</typeparam>
         /// <param name="bind">An asynchronous step that can fail.</param>
+        /// <returns>A task that produces the result of <paramref name="bind"/>, or the failure converted to the new value type.</returns>
         /// <remarks>An exception thrown by <paramref name="bind"/> or by the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<TOut>> BindAsync<TOut>(Func<T, Task<IResult<TOut>>> bind)
@@ -263,6 +281,7 @@ public static class FunctionalResultExtensions
         /// successful result and returns the same result.
         /// </summary>
         /// <param name="action">A side effect that uses the value.</param>
+        /// <returns>A task that produces the same result.</returns>
         /// <remarks>
         /// An exception thrown by <paramref name="action"/> or by the awaited task is not caught. A lambda that returns a
         /// <see cref="ValueTask"/> uses this overload and is not awaited; await it inside an <c>async</c> lambda instead.
@@ -281,6 +300,7 @@ public static class FunctionalResultExtensions
         /// result and returns the same result.
         /// </summary>
         /// <param name="action">An asynchronous side effect that uses the value.</param>
+        /// <returns>A task that produces the same result.</returns>
         /// <remarks>An exception thrown by <paramref name="action"/> or by the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<T>> TapAsync(Func<T, Task> action)
@@ -300,6 +320,7 @@ public static class FunctionalResultExtensions
         /// Creates the failure to return when the rule is not satisfied. It must return a failure, because its result is
         /// returned without being checked.
         /// </param>
+        /// <returns>A task that produces the result of <paramref name="onFailure"/> if the value does not satisfy <paramref name="predicate"/>; otherwise the same result.</returns>
         /// <remarks>An exception thrown by <paramref name="predicate"/>, <paramref name="onFailure"/> or the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<T>> EnsureAsync(Func<T, bool> predicate, Func<T, IResult<T>> onFailure)
@@ -320,6 +341,7 @@ public static class FunctionalResultExtensions
         /// Creates the failure to return when the rule is not satisfied. It must return a failure, because its result is
         /// returned without being checked.
         /// </param>
+        /// <returns>A task that produces the result of <paramref name="onFailure"/> if the value does not satisfy <paramref name="predicate"/>; otherwise the same result.</returns>
         /// <remarks>An exception thrown by <paramref name="predicate"/>, <paramref name="onFailure"/> or the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult<T>> EnsureAsync(Func<T, Task<bool>> predicate, Func<T, IResult<T>> onFailure)
@@ -336,6 +358,7 @@ public static class FunctionalResultExtensions
         /// successful result and returns its result.
         /// </summary>
         /// <param name="next">A step that returns a result without a value.</param>
+        /// <returns>A task that produces the result of <paramref name="next"/>, or the same failure.</returns>
         /// <remarks>An exception thrown by <paramref name="next"/> or by the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult> ThenAsync(Func<T, IResult> next)
@@ -351,6 +374,7 @@ public static class FunctionalResultExtensions
         /// and returns its result.
         /// </summary>
         /// <param name="next">An asynchronous step that returns a result without a value.</param>
+        /// <returns>A task that produces the result of <paramref name="next"/>, or the same failure.</returns>
         /// <remarks>An exception thrown by <paramref name="next"/> or by the awaited task is not caught.</remarks>
         /// <exception cref="ArgumentNullException">The result or a delegate is <see langword="null"/>. Thrown when the method is called, before any delegate runs or task is awaited.</exception>
         public Task<IResult> ThenAsync(Func<T, Task<IResult>> next)

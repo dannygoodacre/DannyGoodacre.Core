@@ -70,11 +70,16 @@ public readonly record struct Error
     /// <summary>
     /// Implicitly converts a message string into an <see cref="Error"/> with a default error code.
     /// </summary>
+    /// <param name="message">The human-readable description of the error.</param>
+    /// <returns>The error.</returns>
     public static implicit operator Error(string message) => new(message);
 
     /// <summary>
     /// Implicitly converts an exception into an <see cref="Error"/> using the exception type name as the error code.
     /// </summary>
+    /// <param name="exception">The underlying exception that caused the error.</param>
+    /// <returns>The error.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
     public static implicit operator Error(Exception exception) => new(exception);
 
     /// <summary>

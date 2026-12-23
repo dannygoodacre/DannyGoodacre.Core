@@ -27,4 +27,21 @@ public sealed class DocumentationFileTests
         Assert.StartsWith("Runs", map.Element("summary")?.Value.Trim());
         Assert.NotNull(map.Element("param"));
     }
+
+    [Theory]
+    [InlineData("M:DannyGoodacre.Results.FunctionalResultExtensions.Map``2(DannyGoodacre.Results.IResult{", "result")]
+    [InlineData("M:DannyGoodacre.Results.FunctionalResultExtensions.MapAsync``2(System.Threading.Tasks.Task{", "resultTask")]
+    public void ExtensionMethods_HaveTheReceiverDocsOnTheMethodCallersSee(string prefix, string receiver)
+    {
+        var members = Members
+            .Where(member => ((string?)member.Attribute("name"))?.StartsWith(prefix) == true)
+            .ToList();
+
+        Assert.NotEmpty(members);
+        Assert.All(members, member =>
+        {
+            Assert.Contains(member.Elements("param"), param => (string?)param.Attribute("name") == receiver);
+            Assert.Contains(member.Elements("typeparam"), typeparam => (string?)typeparam.Attribute("name") == "T");
+        });
+    }
 }

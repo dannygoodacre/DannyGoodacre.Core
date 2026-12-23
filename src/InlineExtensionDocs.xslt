@@ -13,6 +13,10 @@
     <xsl:template match="member[inheritdoc[contains(@cref, '&lt;G&gt;$') and key('member', @cref)]]">
         <xsl:copy>
             <xsl:copy-of select="@*"/>
+            <!-- shortcut: matches the receiver's docs by grouping type only. Give static members or a second block on the same receiver type their own match. -->
+            <xsl:variable name="hash" select="substring-before(substring-after(inheritdoc/@cref, '&lt;G&gt;$'), '.')"/>
+            <xsl:variable name="block" select="concat('T:', substring(substring-before(inheritdoc/@cref, '&lt;G&gt;$'), 3), '&lt;G&gt;$', $hash, '.&lt;M&gt;$')"/>
+            <xsl:copy-of select="/doc/members/member[starts-with(@name, $block)]/node()"/>
             <xsl:copy-of select="key('member', inheritdoc/@cref)/node()"/>
             <xsl:apply-templates select="*[not(self::inheritdoc)]"/>
         </xsl:copy>
