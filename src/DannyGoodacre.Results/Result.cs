@@ -5,7 +5,9 @@ namespace DannyGoodacre.Results;
 /// </summary>
 /// <remarks>
 /// Implemented only by the outcome types in this library. Code that switches over results, such as
-/// <c>MapFailure</c>, does not handle other implementations.
+/// <c>MapFailure</c>, does not handle other implementations. Deriving from a non-generic outcome record is not
+/// supported either: <c>MapFailure</c> returns the library's own type
+/// and drops the derived type and its extra members.
 /// </remarks>
 public interface IResult
 {
