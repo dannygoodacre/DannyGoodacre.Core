@@ -24,7 +24,7 @@ public interface IStateUnit
     /// <remarks>
     /// The pipeline uses this value to detect a transaction that it did not start, for example a transaction
     /// that the application opened by hand. Post-commit hooks cannot wait for the commit of such a transaction.
-    /// The default implementation returns <see langword="false"/>, so existing implementations do not change.
+    /// The default implementation returns <see langword="false"/>, so such a transaction is not detected.
     /// </remarks>
     bool HasActiveTransaction => false;
 }

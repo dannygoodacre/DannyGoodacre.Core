@@ -181,7 +181,7 @@ public sealed class ServiceCollectionExtensionsTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             _services.AddCqrsHandlers(assemblyBuilder));
 
-        Assert.Contains("Architectural Violation", exception.Message);
+        Assert.Contains("implement both IQuery<T> and IStateCommand or ITransactedStateCommand", exception.Message);
 
         Assert.Contains("BadQuery", exception.Message);
     }

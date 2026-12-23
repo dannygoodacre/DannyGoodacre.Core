@@ -20,7 +20,7 @@ flowchart LR
 | Step | Decorator | Applies to | Task |
 | --- | --- | --- | --- |
 | 1 | `CommandLoggingDecorator` | All commands | Logs the start and the outcome. Converts exceptions to `InternalError` and cancellations to `Canceled`. |
-| 2 | `CommandValidationDecorator` | Commands with an `IValidator<T>` | Runs the validators. Returns `Invalid` if there are errors. |
+| 2 | `CommandValidationDecorator` | All commands | Runs the validators, if any. Returns `Invalid` if there are errors. |
 | 3 | `TransactedStateCommandDecorator` | `ITransactedStateCommand` | Runs the handler and the save in a transaction, commits, then runs the post-commit hooks. |
 | 4 | `StateCommandDecorator` | `IStateCommand` | Calls `SaveChangesAsync` after a successful handler, then runs the post-commit hooks, or defers them to the outermost commit if a pipeline transaction is open. |
 | 5 | Handler | All commands | Runs the domain logic and returns an `IResult`. |

@@ -69,7 +69,7 @@ public sealed class VoidCommandLoggingDecoratorTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTokenCancelledPreExecution_LogsPreExecutionCancellationAndShortCircuits()
+    public async Task HandleAsync_WhenTokenCanceledPreExecution_LogsPreExecutionCancellationAndShortCircuits()
     {
         // Arrange
         var command = new TestCommand();

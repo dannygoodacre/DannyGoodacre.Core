@@ -195,11 +195,6 @@ public static class ServiceCollectionExtensions
 
         private Func<IServiceProvider, object> CreateInnerFactory(ServiceDescriptor descriptor, Type serviceType)
         {
-            if (descriptor.ImplementationInstance is { } instance)
-            {
-                return _ => instance;
-            }
-
             if (descriptor.ImplementationType is { } implementationType)
             {
                 var key = new InnerHandlerKey();
@@ -445,7 +440,8 @@ public static class ServiceCollectionExtensions
         if (invalidRequests.Count > 0)
         {
             yield return
-                $"Architectural Violation: The following requests implement both IQuery and command state markers ({string.Join(", ", invalidRequests)}). Queries must be read-only.";
+                $"The following requests implement both IQuery<T> and {nameof(IStateCommand)} or {nameof(ITransactedStateCommand)} " +
+                $"({string.Join(", ", invalidRequests)}). Queries must be read-only.";
         }
     }
 
