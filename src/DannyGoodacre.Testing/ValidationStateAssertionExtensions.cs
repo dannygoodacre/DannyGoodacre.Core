@@ -26,6 +26,8 @@ public static class ValidationStateAssertionExtensions
         /// <summary>
         /// Asserts that the specified property has an error with the given code, among any others.
         /// </summary>
+        /// <param name="propertyName">The property name, compared case-insensitively.</param>
+        /// <param name="expectedCode">The expected error code.</param>
         public void ShouldHaveErrorCode(string propertyName, string expectedCode)
         {
             IReadOnlyList<ValidationError> errors = GetErrors(validationState, propertyName);
@@ -39,6 +41,8 @@ public static class ValidationStateAssertionExtensions
         /// Asserts that the specified property has an error equal to <paramref name="expected"/>, among any others.
         /// Arguments are compared by content.
         /// </summary>
+        /// <param name="propertyName">The property name, compared case-insensitively.</param>
+        /// <param name="expected">The expected error.</param>
         public void ShouldHaveError(string propertyName, ValidationError expected)
         {
             IReadOnlyList<ValidationError> errors = GetErrors(validationState, propertyName);
@@ -52,6 +56,7 @@ public static class ValidationStateAssertionExtensions
         /// Performs a deep content comparison between two <see cref="ValidationState"/> instances,
         /// accounting for property key case-insensitivity and collection contents.
         /// </summary>
+        /// <param name="expected">The validation state to compare against.</param>
         public void ShouldMatch(ValidationState expected)
         {
             Assert.NotNull(expected);
@@ -88,8 +93,11 @@ public static class ValidationStateAssertionExtensions
     /// <summary>
     /// Asserts that the specified property has exactly these error codes, in this order.
     /// </summary>
-    // ReSharper disable once MoveToExtensionBlock - The <c>params</c> array caused a nullability warning
-    // ReSharper disable once ConvertToExtensionBlock - The <c>params</c> array caused a nullability warning
+    /// <param name="validationState">The validation state to check.</param>
+    /// <param name="propertyName">The property name, compared case-insensitively.</param>
+    /// <param name="expectedCodes">The expected error codes, in order.</param>
+    // ReSharper disable once MoveToExtensionBlock
+    // ReSharper disable once ConvertToExtensionBlock
     public static void ShouldHaveErrorCodesFor(this ValidationState validationState, string propertyName, params string[] expectedCodes)
     {
         IReadOnlyList<ValidationError> errors = GetErrors(validationState, propertyName);
@@ -103,7 +111,10 @@ public static class ValidationStateAssertionExtensions
     /// Asserts that the specified property has exactly these errors, in this order.
     /// Arguments are compared by content.
     /// </summary>
-    // ReSharper disable once MoveToExtensionBlock - The <c>params</c> array caused a nullability warning
+    /// <param name="validationState">The validation state to check.</param>
+    /// <param name="propertyName">The property name, compared case-insensitively.</param>
+    /// <param name="expected">The expected errors, in order.</param>
+    // ReSharper disable once MoveToExtensionBlock
     public static void ShouldHaveErrorsFor(this ValidationState validationState, string propertyName, params ValidationError[] expected)
     {
         IReadOnlyList<ValidationError> errors = GetErrors(validationState, propertyName);

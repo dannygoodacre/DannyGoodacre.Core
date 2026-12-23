@@ -14,6 +14,7 @@ public static class ErrorAssertionExtensions
         /// <summary>
         /// Asserts that the error message matches the expected value.
         /// </summary>
+        /// <param name="expectedMessage">The expected error message.</param>
         public void ShouldHaveMessage(string expectedMessage)
         {
             Assert.Equal(expectedMessage, error.Message);
@@ -22,6 +23,7 @@ public static class ErrorAssertionExtensions
         /// <summary>
         /// Asserts that the error code matches the expected code.
         /// </summary>
+        /// <param name="expectedCode">The expected error code.</param>
         public void ShouldHaveCode(string expectedCode)
         {
             Assert.Equal(expectedCode, error.Code);
@@ -31,6 +33,8 @@ public static class ErrorAssertionExtensions
         /// Asserts that the error contains an exception of type <typeparamref name="TException"/>
         /// and returns it for further assertions.
         /// </summary>
+        /// <typeparam name="TException">The expected exception type. An exception of a derived type also matches.</typeparam>
+        /// <returns>The exception on the error.</returns>
         public TException ShouldHaveException<TException>()
             where TException : Exception
         {
@@ -43,6 +47,8 @@ public static class ErrorAssertionExtensions
         /// <summary>
         /// Asserts that the error matches both the expected message and code.
         /// </summary>
+        /// <param name="expectedMessage">The expected error message.</param>
+        /// <param name="expectedCode">The expected error code.</param>
         public void ShouldMatch(string expectedMessage, string expectedCode = "General")
         {
             Assert.Equal(expectedCode, error.Code);
@@ -50,8 +56,9 @@ public static class ErrorAssertionExtensions
         }
 
         /// <summary>
-        /// Asserts that two <see cref="Error"/> struct instances match in message, code, and causal exception.
+        /// Asserts that two <see cref="Error"/> struct instances have the same message, code, and causal exception instance.
         /// </summary>
+        /// <param name="expected">The error to compare against.</param>
         public void ShouldMatch(Error expected)
         {
             Assert.Equal(expected.Code, error.Code);

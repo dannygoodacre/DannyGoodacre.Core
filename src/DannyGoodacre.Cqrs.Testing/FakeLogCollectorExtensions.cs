@@ -13,8 +13,11 @@ public static class FakeLogCollectorExtensions
     extension(FakeLogCollector collector)
     {
         /// <summary>
-        /// Asserts that a log entry with the specified event ID and level exists in the collector.
+        /// Asserts that a log entry with the specified event ID and level exists in the collector, and returns it.
         /// </summary>
+        /// <param name="eventId">The expected event ID.</param>
+        /// <param name="level">The expected log level.</param>
+        /// <returns>The first matching log record, in the order logged.</returns>
         public FakeLogRecord ShouldHaveLogged(int eventId, LogLevel level)
         {
             IReadOnlyList<FakeLogRecord> snapshot = collector.GetSnapshot();
@@ -30,8 +33,11 @@ public static class FakeLogCollectorExtensions
         }
 
         /// <summary>
-        /// Asserts that a log entry with the specified event ID and level exists in the collector.
+        /// Asserts that a log entry with the specified <see cref="CqrsLogEvent"/> and level exists in the collector, and returns it.
         /// </summary>
+        /// <param name="logEvent">The expected CQRS log event.</param>
+        /// <param name="level">The expected log level.</param>
+        /// <returns>The first matching log record, in the order logged.</returns>
         public FakeLogRecord ShouldHaveLogged(CqrsLogEvent logEvent, LogLevel level)
             => collector.ShouldHaveLogged((int)logEvent, level);
     }

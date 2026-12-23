@@ -104,7 +104,7 @@ public static class ResultAssertionExtensions
 
         /// <summary>
         /// Asserts that the result represents an <see cref="InternalError"/> or <see cref="InternalError{T}"/>
-        /// outcome containing an exception matching <paramref name="expectedException"/>.
+        /// outcome containing the same exception instance as <paramref name="expectedException"/>.
         /// </summary>
         /// <param name="expectedException">The expected exception instance.</param>
         public void ShouldBeInternalError(Exception expectedException)
@@ -128,7 +128,7 @@ public static class ResultAssertionExtensions
 
         /// <summary>
         /// Asserts that the result represents an <see cref="Invalid"/> outcome
-        /// and matches the specified expected validation state.
+        /// (or <see cref="Invalid{T}"/>) matching the specified expected validation state.
         /// </summary>
         /// <param name="expectedValidationState">The expected validation state to match against.</param>
         public void ShouldBeInvalid(ValidationState expectedValidationState)
@@ -150,7 +150,8 @@ public static class ResultAssertionExtensions
     extension<T>(IResult<T> result)
     {
         /// <summary>
-        /// Asserts that the result is a <see cref="Success{T}"/> outcome and returns its payload value.
+        /// Asserts that the result is a success carrying a <typeparamref name="T"/> value (<see cref="ISuccessValue{T}"/>),
+        /// including a success of a derived type, and returns that value.
         /// </summary>
         /// <returns>The payload value contained within the successful result.</returns>
         public T ShouldBeSuccess()
@@ -160,8 +161,8 @@ public static class ResultAssertionExtensions
         }
 
         /// <summary>
-        /// Asserts that the result is a <see cref="Success{T}"/> outcome and that its payload equals
-        /// <paramref name="expectedValue"/>.
+        /// Asserts that the result is a success carrying a <typeparamref name="T"/> value (<see cref="ISuccessValue{T}"/>),
+        /// including a success of a derived type, and that the value equals <paramref name="expectedValue"/>.
         /// </summary>
         /// <param name="expectedValue">The expected payload value.</param>
         public void ShouldBeSuccess(T expectedValue)
