@@ -2,6 +2,28 @@
 
 All packages are released together at the same version.
 
+## [1.0.0-alpha.9](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.8...v1.0.0-alpha.9) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cqrs:** `IValidator<TRequest>` is invariant (the `in` modifier is removed). Replace a validator of an interface or abstract request with an open generic validator, `V<TRequest> : IValidator<TRequest> where TRequest : IBase`, and register a handler for every validated request.
+* **cqrs:** rename `CqrsLogEvent.PostCommitFaulted` to `PostCommitHookFaulted`. Log `EventId.Name` values and the 1007, 3001, 3002 and 3003 message texts changed.
+* **cqrs:** a transacted command whose handler carries on after any child command fails (a failure result, a validation failure, an exception or a cancellation, including a plain `ICommand` child) now rolls back entirely and returns `InternalError`, where it previously committed, including the failed child's changes. Return the child's failure (for example with `MapFailure`), or run a step you need to recover from outside the transaction.
+* **results:** `Conflict`, `DomainError`, `Conflict<T>` and `DomainError<T>` created with an empty or whitespace message now have the default message, which changes their `Message`, `ToString()` and equality. Pass a non-blank message to keep your own text.
+
+### Bug Fixes
+
+* **cqrs-efcore:** do not cancel the rollback of a failed result ([#123](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/123)) ([7885619](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/7885619b9d609393b099804fa731a83e40ea1758))
+* **cqrs:** align log event names with CqrsLogEvent and name the failing hook ([#116](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/116)) ([d3772be](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/d3772be3da4ab399fd5add273db173f2422e012c))
+* **cqrs:** fail the whole transaction when a child command fails ([#112](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/112)) ([8fa1e93](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/8fa1e93f7c1cc64306c1a8ff0b98f8deadadf35a))
+* **cqrs:** reject validators that would never run ([#121](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/121)) ([993a75d](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/993a75d53114b35f6fc3c3fdbee5dcca1459156b))
+* **results:** make ValidationState.Errors a snapshot that never changes once returned ([#115](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/115)) ([474ac53](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/474ac53e9da1f50ea20cc9e6c46cf2f69a193da4))
+* **results:** throw ArgumentNullException for null arguments and normalise blank failure messages ([#110](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/110)) ([3a72e13](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/3a72e13c68a399ad772410950a45212bfb6c367f))
+* **testing:** lower the xunit.v3.assert dependency floor to 1.0.0 ([#111](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/111)) ([4b1a878](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/4b1a8783f0920b743549893ab759612843b5a574))
+* **testing:** make assertion failure messages describe what went wrong ([#109](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/109)) ([ad6abe8](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/ad6abe8b35b58a2ea8194b2689afb9040e0e4f6e))
+* use ConfigureAwait(false) in library code ([#122](https://github.com/dannygoodacre/DannyGoodacre.Core/issues/122)) ([69ce5d3](https://github.com/dannygoodacre/DannyGoodacre.Core/commit/69ce5d3bb042838de55511e06268cbd9c959c0f8))
+
 ## [1.0.0-alpha.8](https://github.com/dannygoodacre/DannyGoodacre.Core/compare/v1.0.0-alpha.7...v1.0.0-alpha.8) (2026-12-14)
 
 
