@@ -10,6 +10,7 @@ namespace DannyGoodacre.Results;
 /// <remarks>
 /// Compares by content, so the hash code changes when an error is added. Do not change an instance while it is
 /// a key in a dictionary or an item in a set.
+/// <para>An instance is not thread-safe. Use one instance per validation operation.</para>
 /// </remarks>
 [JsonConverter(typeof(ValidationStateJsonConverter))]
 public sealed class ValidationState : IEquatable<ValidationState>
@@ -45,6 +46,7 @@ public sealed class ValidationState : IEquatable<ValidationState>
     /// </summary>
     /// <param name="property">The property name. An empty or whitespace name is allowed, for an error on the whole object.</param>
     /// <param name="error">The error to add.</param>
+    /// <remarks>Property names are not case-sensitive, and keep the casing of the first error added.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
     public void AddError(string property, ValidationError error)
     {
@@ -70,6 +72,7 @@ public sealed class ValidationState : IEquatable<ValidationState>
     /// <param name="property">The property name. An empty or whitespace name is allowed, for an error on the whole object.</param>
     /// <param name="error">The error to add.</param>
     /// <returns><paramref name="condition"/>, so the caller knows whether an error was added.</returns>
+    /// <remarks>Property names are not case-sensitive, and keep the casing of the first error added.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>, even when <paramref name="condition"/> is <see langword="false"/>.</exception>
     public bool AddErrorIf(bool condition, string property, ValidationError error)
     {
@@ -87,6 +90,9 @@ public sealed class ValidationState : IEquatable<ValidationState>
     /// Merges another <see cref="ValidationState"/> into this instance.
     /// </summary>
     /// <param name="other">The state whose errors to copy.</param>
+    /// <remarks>
+    /// Errors are appended after the existing ones for the same property. Property names are not case-sensitive.
+    /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="other"/> is <see langword="null"/>.</exception>
     public void Merge(ValidationState other)
     {
@@ -170,6 +176,9 @@ public sealed class ValidationState : IEquatable<ValidationState>
     /// <summary>
     /// Formats errors into a human-readable, multi-line string.
     /// </summary>
+    /// <returns>
+    /// Each property name followed by its error messages, one per line, or an empty string if there are no errors.
+    /// </returns>
     public override string ToString()
     {
         if (!HasErrors)

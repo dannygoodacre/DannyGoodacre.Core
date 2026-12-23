@@ -7,6 +7,7 @@ namespace DannyGoodacre.Results;
 /// </summary>
 public static class ResultExtensions
 {
+    /// <param name="result">The result to convert.</param>
     extension(IResult result)
     {
         /// <summary>
@@ -40,6 +41,8 @@ public static class ResultExtensions
             };
     }
 
+    /// <typeparam name="T">The value type of the result.</typeparam>
+    /// <param name="result">The result to read.</param>
     extension<T>(IResult<T> result)
     {
         /// <summary>
@@ -54,6 +57,10 @@ public static class ResultExtensions
         /// <param name="failure">The failure as an <see cref="IResult{TOut}"/> if the result is a failure; otherwise <see langword="null"/>.</param>
         /// <returns><see langword="true"/> if the result is a success; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ArgumentNullException">The result is <see langword="null"/>.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The result is an <see cref="ISuccessResult"/> that is not an <see cref="ISuccessValue{T}"/>.
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">The result is an unrecognized failure implementation.</exception>
         public bool TryGetValue<TOut>([MaybeNullWhen(false)] out T value, [NotNullWhen(false)] out IResult<TOut>? failure)
         {
             ArgumentNullException.ThrowIfNull(result);

@@ -136,6 +136,7 @@ public static class Result
     /// <summary>
     /// Creates a <see cref="Results.Success"/> result.
     /// </summary>
+    /// <returns>A success.</returns>
     public static IResult Success() => new Success();
 
     /// <summary>
@@ -143,29 +144,34 @@ public static class Result
     /// </summary>
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <param name="value">The value of the successful operation.</param>
+    /// <returns>A success.</returns>
     public static IResult<T> Success<T>(T value) => new Success<T>(value);
 
     /// <summary>
     /// Creates a <see cref="Results.Canceled"/> result.
     /// </summary>
+    /// <returns>A canceled result.</returns>
     public static IResult Canceled() => new Canceled();
 
     /// <summary>
     /// Creates a <see cref="Results.Conflict"/> result.
     /// </summary>
     /// <param name="message">A description of the conflict.</param>
+    /// <returns>A conflict.</returns>
     public static IResult Conflict(string message) => new Conflict(message);
 
     /// <summary>
     /// Creates a <see cref="Results.DomainError"/> result.
     /// </summary>
     /// <param name="message">A description of the rule that stopped the operation.</param>
+    /// <returns>A domain error.</returns>
     public static IResult DomainError(string message) => new DomainError(message);
 
     /// <summary>
     /// Creates an <see cref="Results.InternalError"/> result.
     /// </summary>
     /// <param name="error">The details of the fault.</param>
+    /// <returns>An internal error.</returns>
     public static IResult InternalError(Error error) => new InternalError(error);
 
     /// <summary>
@@ -173,6 +179,7 @@ public static class Result
     /// and the default code.
     /// </summary>
     /// <param name="message">A description of the fault.</param>
+    /// <returns>An internal error.</returns>
     public static IResult InternalError(string message) => new InternalError(new Error(message));
 
     /// <summary>
@@ -180,16 +187,19 @@ public static class Result
     /// <paramref name="exception"/>, using the exception type name as the code.
     /// </summary>
     /// <param name="exception">The exception that caused the fault.</param>
+    /// <returns>An internal error.</returns>
     public static IResult InternalError(Exception exception) => new InternalError(new Error(exception));
 
     /// <summary>
     /// Creates an <see cref="Results.Invalid"/> result.
     /// </summary>
     /// <param name="state">The validation errors.</param>
+    /// <returns>An invalid result.</returns>
     public static IResult Invalid(ValidationState state) => new Invalid(state);
 
     /// <summary>
     /// Creates a <see cref="Results.NotFound"/> result.
     /// </summary>
+    /// <returns>A not-found result.</returns>
     public static IResult NotFound() => new NotFound();
 }
