@@ -38,7 +38,10 @@ public sealed class CqrsTestHost : IAsyncDisposable
     /// <see cref="CqrsTestingServiceCollectionExtensions.AddFakeTransactionUnit"/>, and fakes.
     /// </param>
     /// <returns>The new host.</returns>
-    /// <exception cref="AggregateException">A registered service cannot be created, for example because a dependency is not registered.</exception>
+    /// <exception cref="AggregateException">
+    /// A registered service, such as a handler, cannot be created because a dependency is not registered. Missing persistence
+    /// units and dependencies of open generic validators are not detected here; the first request that needs them throws.
+    /// </exception>
     public static CqrsTestHost Create(Action<IServiceCollection> configureServices)
     {
         var services = new ServiceCollection();
@@ -61,7 +64,7 @@ public sealed class CqrsTestHost : IAsyncDisposable
     /// <param name="command">The command to send.</param>
     /// <param name="cancellationToken">A token passed to the pipeline.</param>
     /// <returns>The result of the pipeline.</returns>
-    /// <exception cref="InvalidOperationException">No handler is registered for the command type.</exception>
+    /// <exception cref="InvalidOperationException">No handler is registered for the command type, or a dependency of its pipeline is not registered.</exception>
     public async Task<IResult> SendAsync(ICommand command, CancellationToken cancellationToken = default)
     {
         Func<IServiceProvider, ICommand, CancellationToken, Task<IResult>> dispatch = CommandDispatchers.GetOrAdd(
@@ -82,7 +85,7 @@ public sealed class CqrsTestHost : IAsyncDisposable
     /// <param name="command">The command to send.</param>
     /// <param name="cancellationToken">A token passed to the pipeline.</param>
     /// <returns>The result of the pipeline.</returns>
-    /// <exception cref="InvalidOperationException">No handler is registered for the command type.</exception>
+    /// <exception cref="InvalidOperationException">No handler is registered for the command type, or a dependency of its pipeline is not registered.</exception>
     public async Task<IResult<TResult>> SendAsync<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default)
         where TResult : notnull
     {
@@ -104,7 +107,7 @@ public sealed class CqrsTestHost : IAsyncDisposable
     /// <param name="query">The query to send.</param>
     /// <param name="cancellationToken">A token passed to the pipeline.</param>
     /// <returns>The result of the pipeline.</returns>
-    /// <exception cref="InvalidOperationException">No handler is registered for the query type.</exception>
+    /// <exception cref="InvalidOperationException">No handler is registered for the query type, or a dependency of its pipeline is not registered.</exception>
     public async Task<IResult<TResult>> QueryAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default)
         where TResult : notnull
     {

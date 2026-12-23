@@ -15,6 +15,8 @@ All outcome types are records. Each generic failure type derives from its non-ge
 
 The outcome types are a closed set. Do not implement `IResult`, `IResult<T>`, `ISuccessResult`, or `ISuccessValue<T>` on your own types: `MapFailure` throws `ArgumentOutOfRangeException` for a type it does not know, and `IsSuccess` treats any type that does not implement `ISuccessResult` as a failure.
 
+Deriving from a non-generic outcome record, such as `record PaymentDeclined(string Message, string Gateway) : DomainError(Message);`, is not supported either: `MapFailure` returns the library's own `DomainError<T>` and drops the derived type and its extra members.
+
 ### IsSuccess and IsFailure
 
 `IsSuccess` is `true` when the result implements `ISuccessResult`; `IsFailure` is its opposite.

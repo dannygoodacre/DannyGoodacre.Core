@@ -295,6 +295,39 @@ public sealed class DbContextUnitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ExecuteInTransactionAsync_WhenUnsuccessfulAndTokenCanceled_ReturnsFailureAndDoesNotPersistChanges()
+    {
+        // Arrange
+        await using UnitTestDbContext context = CreateDbContext();
+
+        var transactionUnit = new DbContextUnit<UnitTestDbContext>(context);
+
+        using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        var failure = new DomainError("Test Domain Error");
+
+        // Act
+        IResult result = await transactionUnit.ExecuteInTransactionAsync(async cancellationToken =>
+        {
+            context.TestEntities.Add(new TestEntity { Name = "Canceled" });
+
+            await transactionUnit.SaveChangesAsync(cancellationToken);
+
+            await cancellationTokenSource.CancelAsync();
+
+            return failure;
+        }, cancellationTokenSource.Token);
+
+        // Assert
+        Assert.Same(failure, result);
+        Assert.Empty(context.ChangeTracker.Entries());
+
+        await using UnitTestDbContext assertionContext = CreateDbContext();
+
+        Assert.Equal(_expectedEntities.Select(e => e.Name), assertionContext.TestEntities.Select(e => e.Name));
+    }
+
+    [Fact]
     public async Task ExecuteInTransactionAsync_WhenExceptionOccurs_RollsBackTransactionClearsChangeTrackerAndRethrowsException()
     {
         // Arrange

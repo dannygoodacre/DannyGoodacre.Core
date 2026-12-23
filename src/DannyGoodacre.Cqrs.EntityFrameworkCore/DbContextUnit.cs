@@ -56,7 +56,7 @@ public sealed class DbContextUnit<TDbContext>(TDbContext context) : ITransaction
                     }
                     else
                     {
-                        await transaction.RollbackAsync(innerCancellationToken).ConfigureAwait(false);
+                        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                         state.context.ChangeTracker.Clear();
                     }
 
