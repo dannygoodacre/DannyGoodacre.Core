@@ -33,7 +33,7 @@ public static class ErrorAssertionExtensions
         /// Asserts that the error contains an exception of type <typeparamref name="TException"/>
         /// and returns it for further assertions.
         /// </summary>
-        /// <typeparam name="TException">The expected exception type, or a base type of it.</typeparam>
+        /// <typeparam name="TException">The expected exception type. An exception of a derived type also matches.</typeparam>
         /// <returns>The exception on the error.</returns>
         public TException ShouldHaveException<TException>()
             where TException : Exception
