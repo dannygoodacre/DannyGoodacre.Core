@@ -57,6 +57,12 @@ Queries have no persistence decorators, so a query cannot save data through the 
 
 Each step replaces the registration with a factory that builds the new decorator around the previous service. The handler itself moves to a keyed registration under a private key, so the container creates and disposes it, includes it in `ValidateOnBuild` checks, and never returns it on its own. The decorator factories are compiled at startup with `ActivatorUtilities.CreateFactory`, so resolving a handler uses no reflection.
 
+With `ValidateOnBuild`, the container checks the constructor dependencies of handlers, validators, and post-commit hooks, except those of [open generic validators](COMMANDS-AND-QUERIES.md#open-generic-validators). It cannot see into the decorator factories, so it does not check for `IStateUnit`, `ITransactionUnit`, or `ILogger<T>`. A missing one of these, or a missing dependency of an open generic validator, surfaces when an affected request's handler is resolved. Resolution throws to the caller instead of returning an `InternalError`, for example:
+
+```text
+System.InvalidOperationException: Unable to resolve service for type 'DannyGoodacre.Cqrs.IStateUnit' while attempting to activate 'DannyGoodacre.Cqrs.StateCommandDecorator`1[MyApp.PlaceOrder]'.
+```
+
 Each call to `AddCqrsHandlers` wraps only the handlers that it registers, so you can call it once per module. A handler, validator, or hook found by two calls, or in an assembly passed twice, is registered once. A handler you register yourself, outside `AddCqrsHandlers`, does not get the pipeline.
 
 Handlers and hooks must be closed types. `AddCqrsHandlers` does not scan abstract types, so an abstract generic base class works through the closed classes derived from it. In the example project, `ListQueryHandler<TItem>` in [`Listing/ListQuery.cs`](../../DannyGoodacre.Cqrs.Examples/Listing/ListQuery.cs) is the base of `ListCustomersQueryHandler` and `ListPlansQueryHandler`, and `AuditHook<TCommand, TResult>` in [`Auditing/AuditHook.cs`](../../DannyGoodacre.Cqrs.Examples/Auditing/AuditHook.cs) is the base of one closed hook for each command. A non-abstract open generic handler or hook throws at startup, including one derived from such a base that is still open. Validators can be open generics; see [Open generic validators](COMMANDS-AND-QUERIES.md#open-generic-validators).
