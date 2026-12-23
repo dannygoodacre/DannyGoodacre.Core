@@ -125,6 +125,7 @@ public IServiceCollection AddCustomerOnboarding(Action<IServiceProvider, DbConte
 - `AddEntityFrameworkUnits<TDbContext>()` registers one scoped `DbContextUnit<TDbContext>` as both `IStateUnit` and `ITransactionUnit`. State command handlers need both.
 - `AddCqrsHandlers` scans the given assemblies, registers all handlers, validators, and post-commit hooks, and wraps each handler in the pipeline. You can call it more than once, for example once per module; each call wraps only the handlers it registers, and skips any handler, validator, or hook already registered.
 - The pipeline needs logging. `WebApplication.CreateBuilder` registers it; in other hosts, call `services.AddLogging()`.
+- `ValidateOnBuild` does not check for logging or the persistence units, so if one is missing, the first request that needs it [fails when its handler is resolved](docs/ARCHITECTURE.md#how-addcqrshandlers-builds-the-pipeline), not at startup.
 
 ### 4. Send the command and read the result
 
