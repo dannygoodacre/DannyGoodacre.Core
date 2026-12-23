@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 
 internal static class Program
 {
-    public async static Task Main()
+    public static async Task Main()
     {
         var services = new ServiceCollection();
 

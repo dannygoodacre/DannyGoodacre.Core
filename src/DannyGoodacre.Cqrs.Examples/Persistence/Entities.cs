@@ -8,9 +8,9 @@ public sealed class Customer
 
     public required Guid PublicId { get; init; }
 
-    public required string Name { get; init; } = null!;
+    public required string Name { get; init; }
 
-    public required string Email { get; init; } = null!;
+    public required string Email { get; init; }
 }
 
 public sealed class Plan

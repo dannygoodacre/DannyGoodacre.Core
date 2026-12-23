@@ -17,6 +17,6 @@ public sealed partial class LoggingEmailSender(ILogger<LoggingEmailSender> logge
         return Task.CompletedTask;
     }
 
-    [LoggerMessage(LogLevel.Information, "Welcome email sent")]
+    [LoggerMessage(10002, LogLevel.Information, "Welcome email sent")]
     partial void LogWelcomeEmailSent();
 }

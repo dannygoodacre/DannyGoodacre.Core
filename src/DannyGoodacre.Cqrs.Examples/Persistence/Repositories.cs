@@ -6,6 +6,8 @@ namespace DannyGoodacre.Cqrs.Examples.Persistence;
 
 // The repositories add and read entities on the scoped DbContext.
 // They do not call SaveChangesAsync. The CQRS pipeline does that.
+// The handlers use repositories so that tests can mock them. The library does not need them: a handler can use a
+// DbContext directly.
 
 public interface ICustomerRepository
 {
