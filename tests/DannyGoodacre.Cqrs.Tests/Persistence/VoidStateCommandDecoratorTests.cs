@@ -222,7 +222,7 @@ public sealed class VoidStateCommandHandlerDecoratorTests
             .ReturnsAsync(1);
 
         using var cts = new CancellationTokenSource();
-        await cts.CancelAsync(); // Token cancelled before hook runs
+        await cts.CancelAsync(); // Token canceled before hook runs
 
         _stateCommandContext.PostCommitHookMock
             .Setup(x => x.AfterCommitAsync(command, successResult, CancellationToken.None))

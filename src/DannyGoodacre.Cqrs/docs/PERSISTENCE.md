@@ -19,7 +19,7 @@ public interface IStateUnit
 
 `SaveChangesAsync` writes all pending changes in the scope and returns the number of entries written. The state decorator calls it after a successful `IStateCommand` handler.
 
-`HasActiveTransaction` reports whether a transaction is open on the unit. The pipeline reads it only when post-commit hooks are about to run, to detect a transaction it did not start (event 3003; see [Transactions the pipeline did not start](POST-COMMIT-HOOKS.md#transactions-the-pipeline-did-not-start)). The default returns `false`, so existing implementations still compile; implement it to turn on the detection.
+`HasActiveTransaction` reports whether a transaction is open on the unit. The pipeline reads it only when post-commit hooks are about to run, to detect a transaction it did not start (event 3003; see [Transactions the pipeline did not start](POST-COMMIT-HOOKS.md#transactions-the-pipeline-did-not-start)). The default returns `false`, so no transaction is detected; implement it to turn on the detection.
 
 ### ITransactionUnit
 
