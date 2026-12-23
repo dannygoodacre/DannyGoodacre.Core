@@ -30,6 +30,6 @@ public sealed class OnboardCustomerAuditHook(ILogger<OnboardCustomerCommand> log
 
 internal static partial class AuditLog
 {
-    [LoggerMessage(LogLevel.Information, "Audit: '{CommandName}' committed")]
+    [LoggerMessage(10001, LogLevel.Information, "Audit: '{CommandName}' committed")]
     public static partial void LogCommitted(this ILogger logger, string commandName);
 }
